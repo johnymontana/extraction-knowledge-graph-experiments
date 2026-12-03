@@ -32,7 +32,11 @@ MEMORY     (:User)-[:HAS_MEMORY]->(:Memory:Preference|Decision|Fact|Goal|Commitm
                {statement, aspect, value, polarity, certainty, valid_from, valid_until, current})
            (:Memory)-[:ABOUT]->(entity)   (:Memory)-[:FROM_MESSAGE]->(:Message)
            (:Memory)-[:SUPERSEDES|CONTRADICTS|REINFORCES]->(:Memory)
-ANALYTIC   GDS: community, importance, structural embeddings, (:Topic) summaries, -[:RELATED]-
+ANALYTIC   GDS (notebook 26, kgx.memory.analytics.ensure_analytics):
+           (:Memory|__Entity__ {pagerank, importance, community, fastrp})   (:Memory {recency, retention})
+           (:__Entity__)-[:IN_TOPIC]->(:TopicSummary {label, summary, community})
+           (:Memory)-[:RELATED {score: (1+cos)/2}]->(:Memory)   vector index memory_fastrp (128-d)
+           (:AnalyticsRun {source, version, memories, s_<step>}) per partition
 ```
 
 Every node carries `source` (the partition: `beam:15`, `dolphin:alex`, `state:travel`) and
