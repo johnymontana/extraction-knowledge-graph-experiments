@@ -8,6 +8,8 @@ module              what it holds
 ``schema``          the memory ontology: entity types, memory kinds, ``GraphSchema``, Pydantic
 ``extract``         graphrag components: ``MemoryExtractor``, ``ToolCallExtractor``,
                     ``MemoryWriter``, ``GraphEmbedder``, and ``ingest`` for one episode
+``build``           the canonical partitions (``ensure_all``) and the Batch API path (nb 21)
+``evaluate``        scoring memories against gold with a judge that is not the extractor
 ==================  =========================================================================
 
 Later modules (retrievers, context assembly, the agent, evaluation) are added by the notebooks
