@@ -8,6 +8,8 @@ from datetime import datetime
 import pytest
 
 from kgx.memory import conversation as cv
+from neo4j_graphrag.components.entity_relation_extractor import OnError
+
 from kgx.memory.extract import (
     CONVERSATION_LEXICAL_GRAPH,
     CallRecord,
@@ -153,3 +155,8 @@ def test_evidence_outside_the_window_targets_is_dropped():
     g = ex.to_graph(CallRecord(["beam99:t4"], "p", result), "c1", by_short, "FROM_MESSAGE")
     ev = {r.end_node_id for r in g.relationships if r.type == "FROM_MESSAGE"}
     assert ev == {"beam99:t4"}
+
+
+def test_on_error_string_from_config_is_coerced():
+    assert MemoryExtractor(FakeLLM(), on_error="RAISE").on_error is OnError.RAISE
+    assert MemoryExtractor(FakeLLM(), on_error="IGNORE").on_error is OnError.IGNORE

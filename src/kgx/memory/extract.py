@@ -165,6 +165,9 @@ class MemoryExtractor(EntityRelationExtractor):
         on_error: OnError = OnError.IGNORE,
         create_lexical_graph: bool = True,
     ) -> None:
+        # A config file (PipelineRunner) passes on_error as the string "RAISE", which never equals
+        # OnError.RAISE; coerce it, or a RAISE from config silently behaves as IGNORE (notebook 24).
+        on_error = OnError(on_error) if isinstance(on_error, str) else on_error
         super().__init__(on_error=on_error, create_lexical_graph=create_lexical_graph)
         if not getattr(llm, "supports_structured_output", False):
             raise ValueError(f"{type(llm).__name__} does not support structured output")
