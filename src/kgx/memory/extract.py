@@ -225,8 +225,12 @@ class MemoryExtractor(EntityRelationExtractor):
         scope = {"user_id": meta.get("user_id"), "source": meta.get("source")}
         scope = {k: v for k, v in scope.items() if v is not None}
 
+        target_shorts = {_short_id(c) for c in targets}
+
         def evidence_chunks(ids: Iterable[str]) -> list[TextChunk]:
-            found = [by_short[i] for i in ids if i in by_short]
+            # Only this window's target turns can evidence a memory: a cited context turn, an
+            # assistant reply or another window's turn is dropped (review of notebook 21).
+            found = [by_short[i] for i in ids if i in by_short and i in target_shorts]
             return found or targets
 
         entity_ids: dict[str, str] = {}
@@ -466,11 +470,19 @@ async def ingest(
     embedder: BatchOpenAIEmbeddings | None,
     *,
     force: bool = False,
+    session_properties: dict[str, str] | None = None,
 ) -> IngestStats:
     """Split → extract → embed → write → link users, for one episode. Idempotent.
 
     An episode whose ``Session`` node already exists is skipped unless ``force``; ``force``
-    deletes the session's messages and everything extracted from them first.
+    deletes the session's messages and everything extracted from them first. That deletion
+    follows edges from the session's messages, so it is only safe while every extracted node
+    belongs to one session: once entities are merged across sessions (notebook 22), a forced
+    re-ingest would delete merged entities other sessions still use.
+
+    ``session_properties`` (strings) are written on the ``Session`` node together with
+    ``build_status="writing"``, which becomes ``"complete"`` only after the write and the user
+    link succeed, so a caller can tell a half-written session from a finished one.
     """
     from kgx.memory.conversation import episode_chunks
 
@@ -481,15 +493,21 @@ async def ingest(
         drv.execute_query(
             f"MATCH (s:{store.SESSION} {{id: $id}}) OPTIONAL MATCH (m:{store.MESSAGE})-[:{store.IN_SESSION}]->(s) "
             f"OPTIONAL MATCH (x)-[:{store.FROM_MESSAGE}|CALLED]-(m) WHERE NOT x:{store.MESSAGE} "
-            "DETACH DELETE x, m, s",
+            "OPTIONAL MATCH (x:ToolCall)-[:USED|RETURNED]->(a:Artifact) "
+            "DETACH DELETE a, x, m, s",
             id=episode.id,
         )
     chunks = episode_chunks(episode)
-    graph = await extractor.run(chunks, document_info=episode.document_info(), lexical_graph_config=CONVERSATION_LEXICAL_GRAPH)
+    info = episode.document_info()
+    if session_properties is not None:
+        info.metadata = {**(info.metadata or {}), **session_properties, "build_status": "writing"}
+    graph = await extractor.run(chunks, document_info=info, lexical_graph_config=CONVERSATION_LEXICAL_GRAPH)
     if embedder is not None:
         graph = await GraphEmbedder(embedder).run(graph)
     await MemoryWriter(drv).run(graph, lexical_graph_config=CONVERSATION_LEXICAL_GRAPH)
     store.link_users(drv, episode.source)
+    if session_properties is not None:
+        drv.execute_query(f"MATCH (s:{store.SESSION} {{id: $id}}) SET s.build_status = 'complete'", id=episode.id)
     return IngestStats(
         episode=episode.id,
         nodes=len(graph.nodes),

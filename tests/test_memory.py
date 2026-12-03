@@ -139,3 +139,17 @@ def test_graph_schema_compiles():
 
 def test_norm():
     assert norm("  Foot   Locker!! ") == "foot locker"
+
+
+def test_evidence_outside_the_window_targets_is_dropped():
+    ex = MemoryExtractor(FakeLLM())
+    chunks = cv.episode_chunks(_episode()).chunks
+    by_short = {c.uid.rsplit(":", 1)[-1]: c for c in chunks}
+    result = MemoryExtraction(entities=[], relations=[], memories=[
+        MemoryItem(kind="commitment", statement="The user will visit Foot Locker on Saturday at 3 PM.", subject="user",
+                   aspect="Foot Locker visit time", value="Saturday 3 PM", polarity="neutral", certainty="stated",
+                   valid_from="", valid_until="", about=[], evidence=["t4", "t3", "t0"])])
+    # t3 (assistant) and t0 (another window's target) exist in the episode but are not this window's targets
+    g = ex.to_graph(CallRecord(["beam99:t4"], "p", result), "c1", by_short, "FROM_MESSAGE")
+    ev = {r.end_node_id for r in g.relationships if r.type == "FROM_MESSAGE"}
+    assert ev == {"beam99:t4"}

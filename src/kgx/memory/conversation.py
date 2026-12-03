@@ -77,15 +77,23 @@ class Episode:
 # ---------------------------------------------------------------------------------------------
 
 
-def beam_episodes(conv: bench.BeamConversation, user_id: str | None = None) -> list[Episode]:
-    """One episode per BEAM session. The session's anchor date is stamped on each turn."""
-    source = f"beam:{conv.id}"
+def _ns(ns: str | None, value: str) -> str:
+    return f"{ns}/{value}" if ns else value
+
+
+def beam_episodes(conv: bench.BeamConversation, user_id: str | None = None, *, ns: str | None = None) -> list[Episode]:
+    """One episode per BEAM session. The session's anchor date is stamped on each turn.
+
+    ``ns`` namespaces every id and the partition (``nb19/beam15:t62``, source ``nb19/beam:15``) so a
+    notebook can build its own copy without colliding with the canonical graph's unique ids.
+    """
+    source = _ns(ns, f"beam:{conv.id}")
     user_id = user_id or f"beam-user-{conv.id}"
     episodes = []
     for s_idx, session in enumerate(conv.sessions):
         utterances = [
             Utterance(
-                id=f"beam{conv.id}:t{t.id}",
+                id=_ns(ns, f"beam{conv.id}:t{t.id}"),
                 role=t.role,
                 text=t.content,
                 ts=t.ts,
@@ -93,11 +101,11 @@ def beam_episodes(conv: bench.BeamConversation, user_id: str | None = None) -> l
             )
             for t in session
         ]
-        episodes.append(Episode(f"beam{conv.id}:s{s_idx}", source, user_id, utterances, conv.title, {"session": s_idx}))
+        episodes.append(Episode(_ns(ns, f"beam{conv.id}:s{s_idx}"), source, user_id, utterances, conv.title, {"session": s_idx}))
     return episodes
 
 
-def dolphin_episodes(messages: list[bench.DolphinMessage], *, by: str = "day") -> list[Episode]:
+def dolphin_episodes(messages: list[bench.DolphinMessage], *, by: str = "day", ns: str | None = None) -> list[Episode]:
     """DolphinBench history as episodes. The released history is user messages only.
 
     ``by="day"`` groups a persona's messages per calendar day (one session per day);
@@ -107,35 +115,35 @@ def dolphin_episodes(messages: list[bench.DolphinMessage], *, by: str = "day") -
     if not messages:
         return []
     persona = messages[0].persona
-    source, user_id = f"dolphin:{persona}", f"dolphin-{persona}"
+    source, user_id = _ns(ns, f"dolphin:{persona}"), f"dolphin-{persona}"
     groups: dict[str, list[bench.DolphinMessage]] = defaultdict(list)
     for m in messages:
         groups[m.ts.date().isoformat() if by == "day" else m.id].append(m)
     episodes = []
     for key in sorted(groups):
         ms = groups[key]
-        utterances = [Utterance(f"dolphin-{persona}:m{m.id}", "user", m.content, m.ts, meta={"message_id": m.id}) for m in ms]
-        episodes.append(Episode(f"dolphin-{persona}:{key}", source, user_id, utterances, f"{persona} {key}"))
+        utterances = [Utterance(_ns(ns, f"dolphin-{persona}:m{m.id}"), "user", m.content, m.ts, meta={"message_id": m.id}) for m in ms]
+        episodes.append(Episode(_ns(ns, f"dolphin-{persona}:{key}"), source, user_id, utterances, f"{persona} {key}"))
     return episodes
 
 
-def state_bench_episode(traj: bench.Trajectory) -> Episode:
+def state_bench_episode(traj: bench.Trajectory, *, ns: str | None = None) -> Episode:
     """A STATE-Bench trajectory: system prompt, user and assistant turns, and the tool calls."""
-    source = f"state:{traj.domain}"
+    source = _ns(ns, f"state:{traj.domain}")
     utterances = []
     for m in traj.messages:
         if m.role == "system":
             continue
         utterances.append(
             Utterance(
-                id=f"state-{traj.domain}-{traj.task_id}:m{m.index}",
+                id=_ns(ns, f"state-{traj.domain}-{traj.task_id}:m{m.index}"),
                 role=m.role,
                 text=m.content,
                 tool_uses=[ToolUse(c.name, c.arguments, c.result) for c in m.tool_calls],
                 meta={"task_id": traj.task_id},
             )
         )
-    return Episode(f"state-{traj.domain}:{traj.task_id}", source, traj.user_id or "unknown", utterances, traj.scenario,
+    return Episode(_ns(ns, f"state-{traj.domain}:{traj.task_id}"), source, traj.user_id or "unknown", utterances, traj.scenario,
                    {"task_id": traj.task_id, "domain": traj.domain})
 
 
