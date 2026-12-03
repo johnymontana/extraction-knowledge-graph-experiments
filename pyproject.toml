@@ -16,8 +16,8 @@ dependencies = [
     "pyvis>=0.3.2",
     "jupyter>=1.0",
     "ipykernel>=6.29",
-    "neo4j>=6.2.0",
-    "neo4j-graphrag[sentence-transformers]>=1.21.0",
+    "neo4j>=6.3.1",
+    "neo4j-graphrag[fuzzy-matching,openai,qdrant,sentence-transformers]>=1.24.0",
     "neo4j-viz>=1.8.0",
     "spacy>=3.8.16",
     "splink>=4.0.16",
@@ -29,6 +29,8 @@ dependencies = [
     "stanza>=1.14.0",
     "peft>=0.20.0",
     "typesafe-sdk>=0.6.0",   # notebook 10 only; needs TYPESAFE_API_KEY
+    "graphdatascience>=2.4",
+    "tiktoken>=0.8",
 ]
 
 [project.optional-dependencies]
