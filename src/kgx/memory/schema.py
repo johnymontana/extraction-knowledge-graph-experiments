@@ -157,8 +157,11 @@ def graph_schema(*, with_memory_nodes: bool = True, additional: bool = False):
         for label in MEMORY_LABELS.values():
             patterns.append(("User", "HAS_MEMORY", label))
             patterns += [(label, "ABOUT", e) for e in ENTITY_TYPES]
-    flags = {k: additional for k in ("additional_node_types", "additional_relationship_types",
-                                      "additional_patterns", "additional_properties")}
+    # ``additional_properties`` lives on each NodeType/RelationshipType, not on GraphSchema: a
+    # top-level key is silently ignored by pydantic (notebook 20, §1).
+    flags = {k: additional for k in ("additional_node_types", "additional_relationship_types", "additional_patterns")}
+    for t in node_types + rel_types:
+        t["additional_properties"] = additional or not t.get("properties")
     return GraphSchema.model_validate(
         {"node_types": node_types, "relationship_types": rel_types, "patterns": patterns, **flags}
     )
