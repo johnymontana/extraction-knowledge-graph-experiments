@@ -25,11 +25,13 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
+
+from pydantic import validate_call
 
 from neo4j_graphrag.components.base import Component, DataModel
 from neo4j_graphrag.components.entity_relation_extractor import EntityRelationExtractor, OnError
-from neo4j_graphrag.components.kg_writer import Neo4jWriter
+from neo4j_graphrag.components.kg_writer import KGWriterModel, Neo4jWriter
 from neo4j_graphrag.components.lexical_graph import LexicalGraphBuilder
 from neo4j_graphrag.components.types import (
     DocumentInfo,
@@ -396,6 +398,56 @@ class MemoryWriter(Neo4jWriter):
         return rows
 
 
+class AtomicMemoryWriter(MemoryWriter):
+    """``MemoryWriter`` that writes a graph in one transaction and clears only its own temporary ids.
+
+    graphrag's ``Neo4jWriter`` creates nodes tagged ``__tmp_internal_id`` in one transaction, matches
+    relationship endpoints on that tag in another, and then clears the tag on *every* node in the
+    database. Two writers on one database can therefore drop each other's relationships without an
+    error: writer B's cleanup lands between writer A's node and relationship transactions, A's
+    relationships match nothing, and A still reports ``SUCCESS`` (found in notebook 29, §3.5).
+
+    Here all three steps share one transaction. Other transactions never see the tagged nodes, and
+    the cleanup touches this graph's ids only. ``on_nodes_written(tx)`` runs inside the transaction
+    between the node and relationship writes; it exists so a test can put another writer there.
+    """
+
+    def __init__(self, driver: Any, *args: Any, on_nodes_written: Callable[[Any], None] | None = None, **kwargs: Any) -> None:
+        super().__init__(driver, *args, **kwargs)
+        self.on_nodes_written = on_nodes_written
+
+    @validate_call
+    async def run(self, graph: Neo4jGraph, lexical_graph_config: LexicalGraphConfig = LexicalGraphConfig()) -> KGWriterModel:  # type: ignore[override]
+        import neo4j
+        from neo4j_graphrag.components.kg_writer import _graph_stats, batched
+        from neo4j_graphrag.neo4j_queries import upsert_node_query, upsert_relationship_query
+
+        node_query = upsert_node_query(support_variable_scope_clause=self.is_version_5_23_or_above,
+                                       support_dynamic_labels=self.is_version_5_24_or_above)
+        rel_query = upsert_relationship_query(support_variable_scope_clause=self.is_version_5_23_or_above)
+        node_rows = self._nodes_to_rows(graph.nodes, lexical_graph_config)
+        rel_rows = self._relationships_to_rows(graph.relationships)
+        ids = [n.id for n in graph.nodes]
+
+        def work(tx: Any) -> None:
+            for batch in batched(node_rows, self.batch_size):
+                tx.run(node_query, rows=batch).consume()
+            if self.on_nodes_written is not None:
+                self.on_nodes_written(tx)
+            for batch in batched(rel_rows, self.batch_size):
+                tx.run(rel_query, rows=batch).consume()
+            tx.run("UNWIND $ids AS id MATCH (n:__KGBuilder__ {__tmp_internal_id: id}) SET n.__tmp_internal_id = NULL",
+                   ids=ids).consume()
+
+        try:
+            self._db_setup()
+            with self.driver.session(database=self.neo4j_database) as session:
+                session.execute_write(work)
+            return KGWriterModel(status="SUCCESS", metadata={"statistics": _graph_stats(graph), "files": []})
+        except neo4j.exceptions.ClientError as e:
+            return KGWriterModel(status="FAILURE", metadata={"error": str(e)})
+
+
 class BatchOpenAIEmbeddings(OpenAIEmbeddings):
     """graphrag's ``OpenAIEmbeddings`` with batched requests.
 
@@ -440,6 +492,7 @@ class GraphEmbedder(Component):
             return f"{p.get('name', '')}: {p.get('description', '')}".strip(": ")
         return None
 
+    @validate_call
     async def run(self, graph: Neo4jGraph) -> Neo4jGraph:
         todo = [(n, t) for n in graph.nodes if not n.embedding_properties and (t := self._text(n))]
         vectors = await asyncio.to_thread(self.embedder.embed_many, [t for _, t in todo])
@@ -504,7 +557,11 @@ async def ingest(
     graph = await extractor.run(chunks, document_info=info, lexical_graph_config=CONVERSATION_LEXICAL_GRAPH)
     if embedder is not None:
         graph = await GraphEmbedder(embedder).run(graph)
-    await MemoryWriter(drv).run(graph, lexical_graph_config=CONVERSATION_LEXICAL_GRAPH)
+    # graphrag's Neo4jWriter clears temporary ids database-wide, so concurrent writers can lose
+    # each other's relationships while reporting SUCCESS (notebook 29); write atomically instead.
+    result = await AtomicMemoryWriter(drv).run(graph, lexical_graph_config=CONVERSATION_LEXICAL_GRAPH)
+    if result.status != "SUCCESS":
+        raise RuntimeError(f"write failed for {episode.id}: {result.metadata}")
     store.link_users(drv, episode.source)
     if session_properties is not None:
         drv.execute_query(f"MATCH (s:{store.SESSION} {{id: $id}}) SET s.build_status = 'complete'", id=episode.id)

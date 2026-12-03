@@ -84,11 +84,12 @@ def _ns(ns: str | None, value: str) -> str:
 def beam_episodes(conv: bench.BeamConversation, user_id: str | None = None, *, ns: str | None = None) -> list[Episode]:
     """One episode per BEAM session. The session's anchor date is stamped on each turn.
 
-    ``ns`` namespaces every id and the partition (``nb19/beam15:t62``, source ``nb19/beam:15``) so a
-    notebook can build its own copy without colliding with the canonical graph's unique ids.
+    ``ns`` namespaces every id, the partition and the user (``nb19/beam15:t62``, source
+    ``nb19/beam:15``, user ``nb19/beam-user-15``) so a notebook can build its own copy without
+    colliding with the canonical graph's unique ids or hanging its memories off the canonical user.
     """
     source = _ns(ns, f"beam:{conv.id}")
-    user_id = user_id or f"beam-user-{conv.id}"
+    user_id = user_id or _ns(ns, f"beam-user-{conv.id}")
     episodes = []
     for s_idx, session in enumerate(conv.sessions):
         utterances = [
@@ -115,7 +116,7 @@ def dolphin_episodes(messages: list[bench.DolphinMessage], *, by: str = "day", n
     if not messages:
         return []
     persona = messages[0].persona
-    source, user_id = _ns(ns, f"dolphin:{persona}"), f"dolphin-{persona}"
+    source, user_id = _ns(ns, f"dolphin:{persona}"), _ns(ns, f"dolphin-{persona}")
     groups: dict[str, list[bench.DolphinMessage]] = defaultdict(list)
     for m in messages:
         groups[m.ts.date().isoformat() if by == "day" else m.id].append(m)
@@ -143,7 +144,7 @@ def state_bench_episode(traj: bench.Trajectory, *, ns: str | None = None) -> Epi
                 meta={"task_id": traj.task_id},
             )
         )
-    return Episode(_ns(ns, f"state-{traj.domain}:{traj.task_id}"), source, traj.user_id or "unknown", utterances, traj.scenario,
+    return Episode(_ns(ns, f"state-{traj.domain}:{traj.task_id}"), source, _ns(ns, traj.user_id or "unknown"), utterances, traj.scenario,
                    {"task_id": traj.task_id, "domain": traj.domain})
 
 
