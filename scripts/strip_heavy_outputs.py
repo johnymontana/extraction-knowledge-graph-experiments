@@ -22,9 +22,28 @@ NOTE = (
 )
 
 
+REPO = str(Path(__file__).resolve().parents[1]) + "/"
+HOME = str(Path.home())
+
+
+def _scrub(text: str) -> str:
+    """Repo-absolute paths become repo-relative; any other home path becomes ``~``."""
+    return text.replace(REPO, "").replace(HOME, "~")
+
+
 def strip(path: Path) -> int:
     nb = nbformat.read(path, as_version=4)
     stripped = 0
+    for cell in nb.cells:
+        for out in cell.get("outputs", []) if cell.cell_type == "code" else []:
+            if "text" in out:
+                out["text"] = _scrub("".join(out["text"]) if isinstance(out["text"], list) else out["text"])
+            if "traceback" in out:
+                out["traceback"] = [_scrub(line) for line in out["traceback"]]
+            for mime in ("text/plain", "text/markdown"):
+                if mime in out.get("data", {}):
+                    v = out["data"][mime]
+                    out["data"][mime] = _scrub("".join(v) if isinstance(v, list) else v)
     for cell in nb.cells:
         if cell.cell_type != "code":
             continue
@@ -38,8 +57,7 @@ def strip(path: Path) -> int:
                 data["text/html"] = NOTE.format(mb=len(text) / 1e6)
                 data.pop("application/javascript", None)
                 stripped += 1
-    if stripped:
-        nbformat.write(nb, path)
+    nbformat.write(nb, path)
     return stripped
 
 
