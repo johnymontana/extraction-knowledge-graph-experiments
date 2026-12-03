@@ -29,9 +29,10 @@ EPISODIC   (:Session)<-[:IN_SESSION]-(:Message {id, role, ts, text, embedding})-
            (:Message)-[:CALLED]->(:ToolCall {name, arguments, result})-[:USED|RETURNED]->(:Artifact)
 ENTITY     (:__Entity__:Person|Organization|Place|Product|Project|Event|Artifact|Topic)-[:FROM_MESSAGE]->(:Message)
 MEMORY     (:User)-[:HAS_MEMORY]->(:Memory:Preference|Decision|Fact|Goal|Commitment|Instruction
-               {statement, aspect, value, polarity, certainty, valid_from, valid_until, current})
+               {statement, aspect, value, polarity, certainty, valid_from, valid_until, observed_at,
+                superseded_at, superseded_by, current})
            (:Memory)-[:ABOUT]->(entity)   (:Memory)-[:FROM_MESSAGE]->(:Message)
-           (:Memory)-[:SUPERSEDES|CONTRADICTS|REINFORCES]->(:Memory)
+           (:Memory)-[:SUPERSEDES|CONTRADICTS|REINFORCES|REFINES {method, reason, at}]->(:Memory)   (notebook 23)
 ANALYTIC   GDS (notebook 26, kgx.memory.analytics.ensure_analytics):
            (:Memory|__Entity__ {pagerank, importance, community, fastrp})   (:Memory {recency, retention})
            (:__Entity__)-[:IN_TOPIC]->(:TopicSummary {label, summary, community})
