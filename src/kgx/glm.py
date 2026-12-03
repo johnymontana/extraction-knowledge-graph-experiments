@@ -275,6 +275,8 @@ class _Endpoint:
         hit = self._store.get(key)
         if hit is not None:
             STATS.hits += 1
+            if "__error__" in hit:
+                raise _replay_error(hit["__error__"])
             return key, _response_types()[self._kind].model_validate(hit)
         if offline():
             raise CacheMiss(f"KGX_OPENAI_OFFLINE is set and {self._kind} request {key[:12]} is not cached")
@@ -287,19 +289,60 @@ class _Endpoint:
         self._store.put(key, kwargs, response.model_dump(mode="json"))
         return response
 
+    def _store_error(self, key: str, kwargs: dict[str, Any], error: Exception) -> None:
+        """A 400 is a property of the request, not of the moment: cache it so replays match.
+
+        Rate limits, timeouts and 5xx are transient and are never cached.
+        """
+        STATS.misses += 1
+        body = getattr(error, "body", None)
+        self._store.put(key, kwargs, {"__error__": {"status": 400, "message": str(error), "body": _jsonable(body)}})
+
     def create(self, **kwargs: Any) -> Any:
         if self._async:
             return self._acreate(**kwargs)
         key, hit = self._lookup(kwargs)
         if hit is not None:
             return hit
-        return self._store_live(key, kwargs, self._inner.create(**kwargs))
+        try:
+            response = self._inner.create(**kwargs)
+        except Exception as e:
+            if _is_bad_request(e):
+                self._store_error(key, kwargs, e)
+            raise
+        return self._store_live(key, kwargs, response)
 
     async def _acreate(self, **kwargs: Any) -> Any:
         key, hit = self._lookup(kwargs)
         if hit is not None:
             return hit
-        return self._store_live(key, kwargs, await self._inner.create(**kwargs))
+        try:
+            response = await self._inner.create(**kwargs)
+        except Exception as e:
+            if _is_bad_request(e):
+                self._store_error(key, kwargs, e)
+            raise
+        return self._store_live(key, kwargs, response)
+
+
+def _is_bad_request(error: Exception) -> bool:
+    try:
+        import openai
+
+        return isinstance(error, openai.BadRequestError)
+    except ImportError:  # pragma: no cover
+        return False
+
+
+def _replay_error(data: dict[str, Any]) -> Exception:
+    """Rebuild a cached 400 as the ``openai.BadRequestError`` the live call raised."""
+    import httpx
+    import openai
+
+    request = httpx.Request("POST", "https://api.openai.com/v1/replayed")
+    response = httpx.Response(400, request=request, json=data.get("body") or {})
+    message = data.get("message", "cached bad request")
+    return openai.BadRequestError(message, response=response, body=data.get("body"))
 
 
 class _Namespace:
@@ -365,7 +408,10 @@ ROLE_PARAMS: dict[str, dict[str, Any]] = {
     "match": {"reasoning_effort": "none"},
     "small": {"reasoning_effort": "none"},
     "nano": {"reasoning_effort": "none"},
-    "agent": {"reasoning_effort": "low"},
+    # Chat Completions rejects function tools combined with reasoning on gpt-5.5 / gpt-5.6-luna
+    # ("use /v1/responses or set reasoning_effort to 'none'"; notebook 18), and graphrag's
+    # invoke_with_tools uses Chat Completions — so the agent role runs with reasoning off.
+    "agent": {"reasoning_effort": "none"},
     "statebench": {"reasoning_effort": "none"},
 }
 

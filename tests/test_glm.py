@@ -125,3 +125,32 @@ def test_tag_attribution(store):
     assert glm.ledger_entries(store.ledger)[0].tag == "nb99.test"
     report = glm.spend_report("nb99", store.ledger)
     assert list(report["calls"]) == [1]
+
+
+class BadRequestCompletions:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def create(self, **kwargs):
+        import httpx
+        import openai
+
+        self.calls += 1
+        req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        body = {"error": {"message": "Function tools with reasoning_effort are not supported", "type": "invalid_request_error"}}
+        raise openai.BadRequestError("Error code: 400 - tools+reasoning", response=httpx.Response(400, request=req, json=body), body=body)
+
+
+def test_bad_request_is_cached_and_replayed_offline(store, monkeypatch):
+    import openai
+
+    inner = BadRequestCompletions()
+    client = glm.CachedClient(_fake_client(inner), store)
+    kw = {"model": "gpt-5.4-nano-2026-03-17", "messages": [{"role": "user", "content": "x"}]}
+    with pytest.raises(openai.BadRequestError):
+        client.chat.completions.create(**kw)
+    monkeypatch.setenv("KGX_OPENAI_OFFLINE", "1")
+    with pytest.raises(openai.BadRequestError) as info:
+        client.chat.completions.create(**kw)
+    assert inner.calls == 1 and "tools+reasoning" in str(info.value)
+    assert glm.ledger_entries(store.ledger) == []  # a 400 costs nothing
