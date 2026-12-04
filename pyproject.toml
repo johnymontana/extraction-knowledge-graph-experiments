@@ -35,6 +35,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+bench = [
+    "azure-identity>=1.15",
+    "mcp>=1,<2",
+    "python-dotenv>=1.0",
+]
 
 [build-system]
 requires = ["hatchling"]
