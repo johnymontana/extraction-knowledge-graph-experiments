@@ -74,3 +74,16 @@ Every node carries `source` (the partition: `beam:15`, `dolphin:alex`, `state:tr
 * On Neo4j Community the default (aligned) store format cannot store the native `VECTOR` type;
   embeddings stay float lists, which is what graphrag writes anyway. `SEARCH` with an in-index
   `WHERE` works on Community.
+
+## Status
+
+Notebooks 18–29 are built, independently reviewed, fixed and committed; each re-executes with
+`KGX_OPENAI_OFFLINE=1` at zero cost. The first full build spent about $73 of the $100 cap
+(`output/openai_ledger.jsonl`). Two departures from the plan, both measured rather than assumed:
+
+* **Benchmark scope.** The OpenAI key lacks the `api.files.write` scope the Batch API needs, so the
+  full DolphinBench persona (projected ~$65 synchronous) was not built; DolphinBench runs on Alex's
+  first 300 messages (52 tests), and STATE-Bench on the travel domain at 2 runs instead of 5.
+* **Notebook 30** (TypeSafe judgments) is built — `kgx.memory.judgments`, tests, the notebook with every
+  section — but not executed: the TypeSafe account returned HTTP 402 (no API credits). It runs as soon
+  as credits are added.
