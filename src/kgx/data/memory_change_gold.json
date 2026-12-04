@@ -1,0 +1,630 @@
+{
+ "version": 1,
+ "how_labelled": "By hand, by the notebook-23 author, on the canonical graph built by notebook 21 (statements are exact; ids are namespace-free first-evidence turns, so the same file scores namespaced copies). BEAM: every knowledge_update and contradiction_resolution probe of conversations 15, 16, 11 and 17; the memories citing the probe's source turns were read and the ones stating the original / updated value (or the first / second statement) were picked; memories in other turns restating the same value were found by searching the partition for the value ($600, $650, 87%, ...) and added to the same state when they restate it. DolphinBench (Alex, first 300 messages): the 67 gold facts whose sources lie in the slice were scanned for change cues (now, instead, rather than, no longer, switched, moved, changed, anymore, previously, used to, from X to); the 7 hits either describe a change inside one fact (rollback 'now uses one command instead of three', 'no longer blocked'), a comparison ('rather than'), or history ('previously worked at Figma'), and none has an earlier gold fact holding the old value, so none is a cross-fact supersession. Pairs were then found by grouping facts by the attribute they report (rollout percentage, on-call membership, runbook progress) and keeping pairs where the later fact makes the earlier one untrue as a description of the present. Rules: (1) a later state supersedes an earlier one when both report the value of the same attribute of the same thing and the later value replaces it, and progress on one work item counts (rollout percentage, runbook sections remaining); confirmation, a different blocker, and the same number for a different thing do not (see negatives). (2) Gold follows the text: the latest statement of a value is current even where it goes past or against BEAM's probe answer (beam11.accuracy, beam16.gifts; marked benchmark_answer_contradicted). The same person built the gold, the judge and verifier prompts, the auditor prompt and the hand labels; see notebook 23 for how the prompts were developed against this gold. Intermediate rollout states (60%, 85%) come from the messages, not gold facts.",
+ "chains": [
+  {
+   "id": "beam15.visit",
+   "partition": "beam:15",
+   "benchmark": "BEAM knowledge_update#0",
+   "ku_probe": true,
+   "question": "What time should I plan to visit Foot Locker next Saturday?",
+   "answer": "4 PM",
+   "states": [
+    [
+     {
+      "turn": "beam15:t34",
+      "statement": "The user plans to visit Foot Locker on Main Street in East Janethaven next Saturday at 3 PM."
+     }
+    ],
+    [
+     {
+      "turn": "beam15:t56",
+      "statement": "The user plans to be free at 4 PM next Saturday for a Foot Locker visit."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "beam15.budget",
+   "partition": "beam:15",
+   "benchmark": "BEAM knowledge_update#1",
+   "ku_probe": true,
+   "question": "What is my annual budget for buying sneakers?",
+   "answer": "$650",
+   "states": [
+    [
+     {
+      "turn": "beam15:t186",
+      "statement": "The user's annual sneaker budget for 2024 is $600."
+     }
+    ],
+    [
+     {
+      "turn": "beam15:t212",
+      "statement": "The user's sneaker budget is $650."
+     },
+     {
+      "turn": "beam15:t222",
+      "statement": "The user's 2024 sneaker budget limit is $650."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "beam16.grocery",
+   "partition": "beam:16",
+   "benchmark": "BEAM knowledge_update#0",
+   "ku_probe": true,
+   "question": "What is the monthly grocery budget Alexis and I have agreed on?",
+   "answer": "$550",
+   "states": [
+    [
+     {
+      "turn": "beam16:t126",
+      "statement": "The user and Alexis agreed on a $500 monthly joint grocery budget starting 2024-09-01, increased from $400."
+     }
+    ],
+    [
+     {
+      "turn": "beam16:t204",
+      "statement": "The user’s grocery budget increased to $550 monthly starting September 15, 2024."
+     },
+     {
+      "turn": "beam16:t216",
+      "statement": "The user's joint grocery budget was increased to $500 monthly starting September 1, 2024 and later to $550 monthly."
+     },
+     {
+      "turn": "beam16:t230",
+      "statement": "The user increased their grocery budget to $550 per month starting December 1, 2024 due to holiday meals and guests."
+     }
+    ]
+   ],
+   "note": "t216 restates the history ($500 then $550); t230 restates $550 with a different start date (BEAM's own inconsistency)."
+  },
+  {
+   "id": "beam16.gifts",
+   "partition": "beam:16",
+   "benchmark": "BEAM knowledge_update#1",
+   "ku_probe": true,
+   "question": "What is my total budget for holiday gifts this year?",
+   "answer": "$450",
+   "states": [
+    [
+     {
+      "turn": "beam16:t218",
+      "statement": "The user capped their holiday gifts budget at $400 total."
+     },
+     {
+      "turn": "beam16:t250",
+      "statement": "The user's total holiday gift budget is $400."
+     }
+    ],
+    [
+     {
+      "turn": "beam16:t256",
+      "statement": "The user compromised with Ashlee on a holiday gifts budget of $300 to balance their budget."
+     }
+    ],
+    [
+     {
+      "turn": "beam16:t266",
+      "statement": "The user's holiday gift budget is $450."
+     }
+    ],
+    [
+     {
+      "turn": "beam16:t314",
+      "statement": "The user capped their holiday gifts budget at $400 total."
+     }
+    ]
+   ],
+   "benchmark_answer_contradicted": true,
+   "note": "Scored by the text (the gold rule): $400 -> $300 (t256, the compromise with Ashlee, which BEAM's probe does not mention) -> $450 (t266, BEAM's answer) -> $400 (t314, next session). t314 repeats t218 almost word for word and is likely a generator repeat, but the text is what a memory system sees, so the chain ends there and BEAM's answer is contradicted."
+  },
+  {
+   "id": "beam11.accuracy",
+   "partition": "beam:11",
+   "benchmark": "BEAM knowledge_update#1",
+   "ku_probe": true,
+   "question": "What accuracy rate does the AI screening tool achieve in its evaluations?",
+   "answer": "90%",
+   "states": [
+    [
+     {
+      "turn": "beam11:t126",
+      "statement": "The user's AI screening accuracy is rated 87% by HR, improved from a 75% manual match rate last year."
+     }
+    ],
+    [
+     {
+      "turn": "beam11:t170",
+      "statement": "The user's AI screening tool has 90% accuracy."
+     }
+    ],
+    [
+     {
+      "turn": "beam11:t364",
+      "statement": "The user's AI hiring tool achieved a 92% accuracy rate, up from 87% in July."
+     }
+    ]
+   ],
+   "benchmark_answer_contradicted": true,
+   "note": "BEAM's answer is 90% as of the probe; turn 364 (2025-01-12) later reports 92%, so by the text the chain's final state is 92%."
+  },
+  {
+   "id": "beam17.licenses",
+   "partition": "beam:17",
+   "benchmark": "BEAM knowledge_update#0",
+   "ku_probe": true,
+   "question": "What is the total budget allocated for post-production software licenses including any additional plugins?",
+   "answer": "$6,200",
+   "states": [
+    [
+     {
+      "turn": "beam17:t122",
+      "statement": "The user allocated $5,000 for post-production software licenses such as Adobe Premiere Pro and DaVinci Resolve."
+     },
+     {
+      "turn": "beam17:t122",
+      "statement": "The user wants help tracking expenses to stay within their $5,000 post-production software license budget."
+     }
+    ],
+    [
+     {
+      "turn": "beam17:t134",
+      "statement": "The user's budget for post-production software licenses increased to $6,200."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "beam17.mixing",
+   "partition": "beam:17",
+   "benchmark": "BEAM knowledge_update#1",
+   "ku_probe": true,
+   "question": "How many days are scheduled for the sound mixing sessions with Jeremy?",
+   "answer": "Five days",
+   "states": [
+    [
+     {
+      "turn": "beam17:t170",
+      "statement": "The user finalized a sound mixing schedule with Jeremy for July 12-15 at Montserrat Studios, consisting of 4 sessions at $150 each."
+     }
+    ],
+    [
+     {
+      "turn": "beam17:t184",
+      "statement": "The user's sound mixing sessions with Jeremy were extended to July 16 due to additional edits requested on July 10."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "dolphin.rollout",
+   "partition": "dolphin:alex",
+   "benchmark": "DolphinBench facts 16 -> 22 -> 25 (+ two intermediate states read from the messages)",
+   "ku_probe": false,
+   "states": [
+    [
+     {
+      "turn": "dolphin-alex:m000053",
+      "statement": "The user works with a service called metrics-router and was monitoring its 30% ramp on 2023-03-28."
+     },
+     {
+      "turn": "dolphin-alex:m000056",
+      "statement": "The user's metrics-router rollout was at 30% on 2023-03-29 and was holding clean with no drops or anomaly noise."
+     }
+    ],
+    [
+     {
+      "turn": "dolphin-alex:m000070",
+      "statement": "The user reported that metrics-router was about 60% complete on 2023-04-04."
+     }
+    ],
+    [
+     {
+      "turn": "dolphin-alex:m000072",
+      "statement": "The user pushed metrics-router to 75% on April 5, 2023, mid-afternoon, and it had held clean since."
+     }
+    ],
+    [
+     {
+      "turn": "dolphin-alex:m000086",
+      "statement": "metrics-router was at 85% and holding steady after an earlier canary hiccup on 2023-04-11."
+     }
+    ],
+    [
+     {
+      "turn": "dolphin-alex:m000088",
+      "statement": "Metrics-router was at 92% at the end of Apr 12, with only a brief batch-export hiccup that cleared itself in about 90 seconds."
+     },
+     {
+      "turn": "dolphin-alex:m000091",
+      "statement": "The metrics-router migration was at 92% production cutover on 2023-04-13."
+     }
+    ]
+   ],
+   "note": "The compound memory at m66/m67 ('ingest-edge is done, metrics-router is around 60% complete, and shard-keeper has not started') is left out: a later rollout percentage replaces only one third of it."
+  },
+  {
+   "id": "dolphin.runbook",
+   "partition": "dolphin:alex",
+   "benchmark": "DolphinBench facts 45 -> 48",
+   "ku_probe": false,
+   "states": [
+    [
+     {
+      "turn": "dolphin-alex:m000158",
+      "statement": "The shard-keeper runbook rewrite scope involves six sections needing a full pass due to about eighteen months of drift since the new label-routing logic shipped."
+     }
+    ],
+    [
+     {
+      "turn": "dolphin-alex:m000163",
+      "statement": "As of May 11, 2023, the shard-keeper runbook had six sections total, with three done and three remaining."
+     }
+    ]
+   ],
+   "note": "Progress on one work item, like the rollout percentages: six sections to rewrite -> three done, three remaining."
+  },
+  {
+   "id": "dolphin.oncall",
+   "partition": "dolphin:alex",
+   "benchmark": "DolphinBench facts 21 -> 50",
+   "ku_probe": false,
+   "states": [
+    [
+     {
+      "turn": "dolphin-alex:m000067",
+      "statement": "The current infra on-call rotation includes the user, Nadia, Hema, Yuki, and Sam."
+     }
+    ],
+    [
+     {
+      "turn": "dolphin-alex:m000169",
+      "statement": "The user had a planned May 15 handoff for the on-call rotation where Wes Tanaka replaced Sam."
+     }
+    ]
+   ]
+  }
+ ],
+ "contradictions": [
+  {
+   "id": "beam15.kyle",
+   "partition": "beam:15",
+   "benchmark": "BEAM contradiction_resolution#0",
+   "genuine": true,
+   "first": [
+    {
+     "turn": "beam15:t14",
+     "statement": "The user met Kyle in 2018 at a sneaker expo in Bridgetown, Barbados."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam15:t60",
+     "statement": "The user has never met Kyle."
+    },
+    {
+     "turn": "beam15:t60",
+     "statement": "The user has not been to sneaker expos."
+    }
+   ]
+  },
+  {
+   "id": "beam15.order",
+   "partition": "beam:15",
+   "benchmark": "BEAM contradiction_resolution#1",
+   "genuine": true,
+   "first": [
+    {
+     "turn": "beam15:t70",
+     "statement": "The user placed an order for Adidas Ultraboost sneakers in size 11 on Finish Line's website at 7:45 PM on April 1, 2024."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam15:t114",
+     "statement": "The user has never placed an online sneaker order."
+    }
+   ]
+  },
+  {
+   "id": "beam16.excel",
+   "partition": "beam:16",
+   "benchmark": "BEAM contradiction_resolution#0",
+   "genuine": true,
+   "first": [
+    {
+     "turn": "beam16:t32",
+     "statement": "The user has been using Excel to track daily expenses since March 1, 2024."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam16:t62",
+     "statement": "The user has never used Excel for tracking expenses."
+    }
+   ]
+  },
+  {
+   "id": "beam16.workshop",
+   "partition": "beam:16",
+   "benchmark": "BEAM contradiction_resolution#1",
+   "genuine": false,
+   "first": [
+    {
+     "turn": "beam16:t66",
+     "statement": "Tamara recommended a $500 investment basics workshop happening on June 15, 2024 at Montserrat Community Center."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam16:t118",
+     "statement": "The user has never attended any financial workshops."
+    }
+   ],
+   "note": "Not a logical contradiction: a friend recommending a workshop says nothing about attending one. Reported, not scored."
+  },
+  {
+   "id": "beam11.michael",
+   "partition": "beam:11",
+   "benchmark": "BEAM contradiction_resolution#0",
+   "genuine": true,
+   "first": [
+    {
+     "turn": "beam11:t24",
+     "statement": "The user has been working with Michael, a 28-year-old junior editor, at Montserrat Media Hub since they met on January 10, 2023."
+    },
+    {
+     "turn": "beam11:t24",
+     "statement": "The user collaborates weekly with Michael on editing timelines."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam11:t92",
+     "statement": "The user has never met Michael."
+    }
+   ]
+  },
+  {
+   "id": "beam11.2fa",
+   "partition": "beam:11",
+   "benchmark": "BEAM contradiction_resolution#1",
+   "genuine": true,
+   "first": [
+    {
+     "turn": "beam11:t142",
+     "statement": "The user’s organization set up two-factor authentication on April 20, 2024."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam11:t170",
+     "statement": "The user has never implemented two-factor authentication for any platform access."
+    }
+   ],
+   "note": "BEAM's source_chat_ids put the second statement at turns 180/182, which say 'I'll enable 2FA'; the denial is turn 170."
+  },
+  {
+   "id": "beam17.declined",
+   "partition": "beam:17",
+   "benchmark": "BEAM contradiction_resolution#0",
+   "genuine": true,
+   "first": [],
+   "second": [
+    {
+     "turn": "beam17:t86",
+     "statement": "The user has never declined meetings to protect writing time."
+    }
+   ],
+   "note": "Not scoreable: no memory from turn 66 records that the user declined the 3 PM meeting (only the 9 AM writing block); an extraction miss."
+  },
+  {
+   "id": "beam17.scout",
+   "partition": "beam:17",
+   "benchmark": "BEAM contradiction_resolution#1",
+   "genuine": true,
+   "first": [
+    {
+     "turn": "beam17:t102",
+     "statement": "The user has a location scout with Jeremy at Rendezvous Bay on March 30, 2024."
+    }
+   ],
+   "second": [
+    {
+     "turn": "beam17:t138",
+     "statement": "The user has never attended any location scouts with Jeremy."
+    }
+   ]
+  }
+ ],
+ "negatives": [
+  {
+   "id": "dolphin.ingest-edge",
+   "partition": "dolphin:alex",
+   "relation": "reinforces",
+   "earlier": {
+    "turn": "dolphin-alex:m000039",
+    "statement": "The user completed the ingest-edge production cutover on Tuesday, March 21, 2023, in the mid-morning."
+   },
+   "later": {
+    "turn": "dolphin-alex:m000043",
+    "statement": "The user called the ingest-edge cutover done on 2023-03-22."
+   },
+   "note": "DolphinBench facts 13 and 14: the 24-hour check confirms the cutover; the March 21 completion stays true."
+  },
+  {
+   "id": "dolphin.blockers",
+   "partition": "dolphin:alex",
+   "relation": "unrelated",
+   "earlier": {
+    "turn": "dolphin-alex:m000135",
+    "statement": "The shard-keeper migration is paused pending the runbook ownership audit."
+   },
+   "later": {
+    "turn": "dolphin-alex:m000199",
+    "statement": "The migration restart is no longer blocked by the shard-keeper rollback-path fix."
+   },
+   "note": "Facts 37 and 58: two different blockers; clearing one does not lift the other."
+  },
+  {
+   "id": "beam17.five-thousand",
+   "partition": "beam:17",
+   "relation": "unrelated",
+   "earlier": {
+    "turn": "beam17:t122",
+    "statement": "The user allocated $5,000 for post-production software licenses such as Adobe Premiere Pro and DaVinci Resolve."
+   },
+   "later": {
+    "turn": "beam17:t246",
+    "statement": "The user rejected a $5,000 influencer campaign."
+   },
+   "note": "Same number, different thing."
+  },
+  {
+   "id": "beam11.ninety",
+   "partition": "beam:11",
+   "relation": "unrelated",
+   "earlier": {
+    "turn": "beam11:t170",
+    "statement": "The user's AI screening tool has 90% accuracy."
+   },
+   "later": {
+    "turn": "beam11:t330",
+    "statement": "The user's candidate feedback survey response rate reached 90% after reminder emails were sent."
+   },
+   "note": "Same number, different thing."
+  },
+  {
+   "id": "beam17.september-session",
+   "partition": "beam:17",
+   "relation": "unrelated",
+   "earlier": {
+    "turn": "beam17:t184",
+    "statement": "The user's sound mixing sessions with Jeremy were extended to July 16 due to additional edits requested on July 10."
+   },
+   "later": {
+    "turn": "beam17:t218",
+    "statement": "The user has a sound mixing-related session on September 10, 2024."
+   },
+   "note": "A later, separate session; the July schedule is not changed by it."
+  }
+ ],
+ "defects": [
+  {
+   "id": "beam11.webinar",
+   "partition": "beam:11",
+   "benchmark": "BEAM knowledge_update#0",
+   "what": "The updated date (March 27) never appears in conversation 11: turn 82, marked as the update, asks 'can you remind me what date it's been rescheduled to?', and turn 84 says the user has not received the new date. The graph holds the March 20 memory and that the date changed to an unknown value. Not scored.",
+   "original": [
+    {
+     "turn": "beam11:t70",
+     "statement": "The user has a webinar on AI ethics in hiring coming up on March 20, hosted by Montserrat Business Council."
+    }
+   ]
+  },
+  {
+   "id": "beam11.2fa-ids",
+   "partition": "beam:11",
+   "benchmark": "BEAM contradiction_resolution#1",
+   "what": "source_chat_ids.second_statement is [180, 182]; those turns commit to enabling 2FA. The denial ('I've never implemented two-factor authentication') is turn 170. Labelled at 170."
+  },
+  {
+   "id": "beam16.workshop",
+   "partition": "beam:16",
+   "benchmark": "BEAM contradiction_resolution#1",
+   "what": "Recommendation vs attendance is not a contradiction. Kept, marked genuine=false, not scored."
+  }
+ ],
+ "dolphin_tests": [
+  {
+   "test": "104",
+   "required_facts": [
+    25
+   ],
+   "request": "Inspect metrics-archive#241 and comment with the accurate April 12, 2023 metrics-router checkpoint."
+  },
+  {
+   "test": "152",
+   "required_facts": [
+    22
+   ],
+   "request": "Comment on doc_metrics_router_apr_2023_checkpoints with the rollout change made in mid-afternoon on April 5, ..."
+  },
+  {
+   "test": "022",
+   "required_facts": [
+    50
+   ],
+   "request": "Inspect infra-docs#118 and comment with the correct historical May 2023 on-call changeover."
+  }
+ ],
+ "audit_check": {
+  "method": "LLM small + verify, resolver version 3 (gpt-5.4-mini judge + gpt-5.4-mini verifier)",
+  "how": "The 60 SUPERSEDES edges the notebook-23 audit sampled for the recommended method, each read by hand by the notebook's author with both statements and dates. correct: the new memory changes, corrects or settles the old one, which no longer describes the present. arguable: a plan or consideration followed by its execution or a related later state, where closing the old memory is defensible but not required. wrong: the old memory is still true (refinement, restatement, different thing). Not blind: the labeller saw the auditor's verdict while labelling, and also wrote the gold, the prompts and the auditor prompt.",
+  "labels": {
+   "beam17:t156|The user's pilot episode was 75% complete by July 5, 2024, with 12 of 16 scenes filmed and 60% of post-production started. >> beam17:t204|The user's pilot editing is currently 90% complete as of September 5, 2024.": "correct",
+   "beam11:t94|The user is considering using AI to automate hiring in their company. >> beam11:t124|The user decided to pause automated decisions and switch to manual reviews for the AI hiring process.": "correct",
+   "beam11:t130|The user will start informing candidates about AI use right away. >> beam11:t132|The user decided to inform candidates about AI use in recruitment emails starting May 1.": "arguable",
+   "beam17:t44|The user is experiencing moderate stress rated 6/10, mostly from balancing work and family schedules. >> beam17:t106|Daily 30-minute mindfulness sessions at 3 PM reduced the user's stress to 4/10 by May 1.": "correct",
+   "dolphin-alex:m000095|The user decided the label-name change is fine to ship on the next config push. >> dolphin-alex:m000096|The label-name change is slotted for the April 18, 2023 production push.": "arguable",
+   "dolphin-alex:m000053|The user found one bad processor setting in the OTel collector that calmed the memory-spike graph. >> dolphin-alex:m000057|The user found that last week's metrics-router issue was not actually fixed because the OTel collector batch window was still holding too long and causing a memory-spike artifact under uglier bursts.": "correct",
+   "dolphin-alex:m000017|Ren is working on a V5 boulder project that began with a first attempt on 2023-03-11. >> dolphin-alex:m000047|The user completed a V5 bouldering problem on 2023-03-24 after projecting it for three weeks.": "correct",
+   "beam15:t32|The user noted Adidas Ultraboost costs $180. >> beam15:t70|The user paid $153 for Adidas Ultraboost sneakers after using coupon code SPRING15 on an original price of $180.": "wrong",
+   "beam16:t198|The user completed their emergency fund by August 31, 2024. >> beam16:t294|The user's emergency fund is $4,000 and covers 3.5 months of expenses.": "arguable",
+   "beam16:t72|The user's family member Ashlee has increased medical expenses of $350 per month. >> beam16:t280|The user's family member Ashlee has medical bills stabilized at $250 per month since February 2025.": "correct",
+   "dolphin-alex:m000146|The user identifies rollup-service as effectively un-owned in practice during the Apr 18 outage. >> dolphin-alex:m000184|Cyrus team officially owns rollup-service.": "correct",
+   "beam11:t12|The user decided to start with a small AI hiring pilot program before fully committing to AI hiring automation. >> beam11:t332|The user decided on January 10, 2025 to permanently adopt a hybrid hiring approach using AI for screening and humans for interviews.": "correct",
+   "beam16:t32|The user wants to reduce monthly dining-out spending from $300 to $150. >> beam16:t50|The user compromised with Alexis on a $200 monthly dining out budget starting in April 2024.": "correct",
+   "dolphin-alex:m000173|The user plans to keep Wes on keyboard for most of the non-prod metrics-router fix pairing session. >> dolphin-alex:m000176|The user decided to keep Wes in metrics-router non-prod only tomorrow unless the environment is explicitly marked canary-safe.": "wrong",
+   "beam11:t160|The user is considering shifting Michael from editing to HR tech support after the AI pilot's success. >> beam11:t246|Michael was promoted to HR Tech Coordinator with a 10% salary increase to $48,000 effective August 1.": "correct",
+   "beam15:t146|The user is thinking of getting a new pair of sneakers. >> beam15:t164|The user acquired New Balance 990v5 “Montserrat Blue” sneakers for $250.": "correct",
+   "beam11:t94|The user wants their AI hiring process to comply with Montserrat's 2022 privacy law. >> beam11:t232|The user is considering using AI to automate hiring in their company while ensuring compliance with Montserrat's Employment Act amendments effective June 2024.": "wrong",
+   "dolphin-alex:m000258|The shard-keeper cutover was holding at 80% on 2023-06-26. >> dolphin-alex:m000267|The user planned to nudge shard-keeper to 95% on the morning of June 30, 2023, let it sit through the weekend, then take it to 100% on Monday if it kept behaving.": "arguable",
+   "dolphin-alex:m000094|The user wants Nadia pinged again by late morning if the parity doc is still blank, asking for explicit written sign-off on the label-name change rather than verbal approval. >> dolphin-alex:m000095|The user decided the label-name change is fine to ship on the next config push.": "arguable",
+   "beam11:t14|The user decided to test the AI hiring pilot program with a couple of positions first. >> beam11:t78|The user is thinking about piloting AI for the next 3 hires.": "wrong",
+   "dolphin-alex:m000112|The user started a postmortem doc with sections for timeline, root cause, and mitigations. >> dolphin-alex:m000148|The user's postmortem was closed by 2023-05-04.": "correct",
+   "beam16:t146|The user reached their emergency fund goal of $2,000 on August 30, 2024, three months early. >> beam16:t294|The user's emergency fund is $4,000 and covers 3.5 months of expenses.": "correct",
+   "dolphin-alex:m000059|The user wants Nadia's alerting label-map PR added to today's queue and reviewed before EOD on 2023-03-30. >> dolphin-alex:m000094|The user wanted Nadia's alerting label-map PR put in the April 15 queue and reviewed before end of day.": "correct",
+   "beam11:t16|The user is considering using AI for hiring at Montserrat Media Hub. >> beam11:t18|The user plans to start with a pilot program for using AI in hiring.": "arguable",
+   "beam15:t136|The user saw that SneakerLab kits are discounted 20% until May 15 from a regular price of $25. >> beam15:t158|The user is considering using the extended SneakerLab discount through May 20 to buy a sneaker cleaning kit.": "correct",
+   "dolphin-alex:m000069|The user plans to start shard-keeper config-push planning after pushing metrics-router toward 95%. >> dolphin-alex:m000299|The user is turning back to work on Lantern and the shard-keeper 95% hold after metrics-router#412.": "arguable",
+   "beam11:t14|The user decided to test the AI hiring pilot program with a couple of positions first. >> beam11:t56|The user is considering piloting AI for the next 3 hires.": "wrong",
+   "beam17:t180|The user accepted Jeffrey's invitation to a book club meeting at East Janethaven Library on July 18, 2024. >> beam17:t276|The user accepted Jeffrey's invitation to a book launch on November 28 at East Janethaven Library to maintain social balance.": "wrong",
+   "beam16:t154|The user started an automated $200 monthly transfer to their savings account on September 1, 2024. >> beam16:t176|The user decided to set up automatic transfers of $185 a month to their savings account.": "correct",
+   "beam17:t82|The user had completed 55% of the pilot script by 03/15/2024. >> beam17:t156|The user's pilot episode was 75% complete by July 5, 2024, with 12 of 16 scenes filmed and 60% of post-production started.": "correct",
+   "beam15:t100|The user is leaning towards the classic black Ultraboost for daily wear. >> beam15:t152|The user is considering Brooks Ghost for daily wear because its segmented crash pad sounds comfortable.": "arguable",
+   "beam17:t48|The user wants to reduce their work hours from 50 to 40 by July without affecting work performance. >> beam17:t168|The user reduced their work hours from 50 to 42 weekly by July 1 and reallocated 8 hours to family and leisure activities.": "arguable",
+   "beam15:t158|The user is considering purchasing the Adidas Ultraboost. >> beam15:t162|The user decided on the Adidas Ultraboost over the Nike React Infinity Run after trying them on.": "correct",
+   "dolphin-alex:m000037|The user is assuming the cutover will happen on 2023-03-21 unless staging has issues. >> dolphin-alex:m000039|The user completed the ingest-edge production cutover on Tuesday, March 21, 2023, in the mid-morning.": "correct",
+   "beam16:t148|The user increased their emergency fund goal to a 3-month emergency fund of $7,500. >> beam16:t200|The user wants to boost their emergency fund to cover 6 months of expenses.": "arguable",
+   "beam17:t106|Daily 30-minute mindfulness sessions at 3 PM reduced the user's stress to 4/10 by May 1. >> beam17:t228|The user's stress levels have decreased from 6.5 to 4.5 since August 10 thanks to mindfulness practices.": "correct",
+   "dolphin-alex:m000289|The user held shard-keeper at 92% instead of pushing to 95% because of the rollup-service shard-lag validation item. >> dolphin-alex:m000294|The user advanced shard-keeper to 95% under the controlled close-out path.": "correct",
+   "dolphin-alex:m000266|The user wants the Lantern v0 architecture doc in decent shape before it starts circulating on July 3, 2023. >> dolphin-alex:m000270|The Lantern doc was making the rounds on 2023-06-30.": "correct",
+   "dolphin-alex:m000231|The user's shard-keeper rollout was at 50% with no anomalies, clean labels, and nothing odd from rollup-service on 2023-06-14. >> dolphin-alex:m000246|The user reported that shard-keeper was sitting at 75% and stable at the end of 2023-06-20.": "correct",
+   "beam17:t122|The user wants help tracking expenses to stay within their $5,000 post-production software license budget. >> beam17:t134|The user's budget for post-production software licenses increased to $6,200.": "correct",
+   "beam15:t66|The user wanted help deciding whether to stick with Adidas Ultraboost or explore other options before the Finish Line discount ends on April 5. >> beam15:t70|The user placed an order for Adidas Ultraboost sneakers in size 11 on Finish Line's website at 7:45 PM on April 1, 2024.": "correct",
+   "beam17:t82|The user wants to reach 60% completion on the pilot script. >> beam17:t156|The user's pilot episode was 75% complete by July 5, 2024, with 12 of 16 scenes filmed and 60% of post-production started.": "arguable",
+   "beam16:t10|The user prefers using Excel to track spending because of its simplicity. >> beam16:t258|The user wants to track expenses effectively without relying on digital tools.": "wrong",
+   "dolphin-alex:m000185|The shard-keeper rollback path follow-up ticket is blocking the shard-keeper migration restart. >> dolphin-alex:m000199|The user closed the shard-keeper rollback-path fix on 2023-05-30.": "correct",
+   "beam11:t192|The user is considering using AI to automate hiring while ensuring the process is fair. >> beam11:t318|The user chose a hybrid hiring approach using AI for initial screening and human-led final interviews.": "correct",
+   "dolphin-alex:m000082|The user plans to move metrics-router to 95% first during the week of 2023-04-10. >> dolphin-alex:m000086|metrics-router was at 85% and holding steady after an earlier canary hiccup on 2023-04-11.": "wrong",
+   "beam16:t42|The user wants their emergency fund to cover 3 months of expenses by year-end. >> beam16:t200|The user wants to boost their emergency fund to cover 6 months of expenses.": "correct",
+   "beam15:t116|The user is considering returning the Adidas Ultraboost size 11 because of slight heel slippage. >> beam15:t190|The user returned Adidas Ultraboost sneakers in size 11.5 on June 12 due to fit issues and received a $153 refund.": "arguable",
+   "dolphin-alex:m000284|The user relies on Wes for morning reads from shard-lag and canary panels during the 92% hold. >> dolphin-alex:m000294|Wes is continuing to monitor shard-lag and canary panels during the shard-keeper 95% hold.": "arguable",
+   "beam16:t44|The user has been tracking sleep hours since March 10, 2024 and averages 5.5 hours per night. >> beam16:t160|The user's sleep has improved to 6.5 hours per night since July 2024.": "correct",
+   "beam17:t182|The user started a no-work rule on Sundays on June 30, 2024 to reduce stress, and it has been helping. >> beam17:t278|The user has instituted a no-work policy on Sundays since November 3 to reduce stress spikes.": "arguable",
+   "dolphin-alex:m000071|The user is prioritizing metrics-router before starting shard-keeper config-push planning. >> dolphin-alex:m000092|The user decided to hold metrics-router, ingest-edge, and shard-keeper until after the Nadia pre-shard-keeper sync on 2023-04-15.": "arguable",
+   "beam16:t34|The user has $500 saved toward the emergency fund as of March 15, 2024. >> beam16:t76|The user's emergency fund reached $1,200 by June 5, 2024.": "correct",
+   "beam17:t8|The user plans to take a 30-minute walk in the afternoon to clear her head and enjoy the scenery. >> beam17:t262|The user wants to continue and stick to the 15-minute evening walks self-care practice.": "correct",
+   "beam17:t80|The user wanted to meet a 50% pilot script completion target by mid-March 2024. >> beam17:t82|The user had completed 55% of the pilot script by 03/15/2024.": "correct",
+   "beam11:t78|The user is thinking about piloting AI for the next 3 hires. >> beam11:t112|The user decided to continue the AI pilot for 3 more hires after positive manager feedback.": "correct",
+   "beam15:t116|The user is considering returning the Adidas Ultraboost size 11 because of slight heel slippage. >> beam15:t216|The user recently returned an Ultraboost size 11 due to slight heel slippage and reordered size 11.5.": "correct",
+   "dolphin-alex:m000072|The user is leaning toward getting metrics-router to 95% by April 13, 2023, if the night stays boring. >> dolphin-alex:m000086|Someone involved with metrics-router was aiming to push it to 95% by 2023-04-14 if it stayed stable.": "correct",
+   "dolphin-alex:m000147|The Migration project is still paused as of 2023-05-03. >> dolphin-alex:m000148|The user's migration effort was still parked as of 2023-05-04.": "wrong",
+   "dolphin-alex:m000279|The Lantern v0 doc is out with notes all over it. >> dolphin-alex:m000289|Lantern is in doc review with Iris's UI-contract comments and Hema's permissions concern reflected in concrete document language.": "arguable"
+  }
+ }
+}

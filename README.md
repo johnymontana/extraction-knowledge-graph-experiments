@@ -27,6 +27,20 @@ joint entity *and* relation extraction against a schema supplied at runtime, on 
 | **[15](notebooks/15_gliner_decide.ipynb)** | **Propose, then decide** — GLiNER2.5-Decide checking GLiNER2.5's edges and typing its mentions against the same ontology, the must-not-merge traps, and the judgments loaded into Neo4j as properties | Neo4j (§5 only) |
 | **[16](notebooks/16_decide_entity_alignment.ipynb)** | **The alignment cookbook, locally** — TypeSafe's entity-alignment recipe (450 Magellan Beer pairs, one `Score` + three `Noul`s, routed with no fitted threshold) reproduced with GLiNER2.5-Decide in place of Jev, then both models scored against the benchmark's labels | `TYPESAFE_API_KEY` or its cache (§6 only) |
 | **[17](notebooks/17_neo4j_graphrag_gliner.ipynb)** | **GLiNER2.5 inside neo4j-graphrag** — the package's KG pipeline with a GLiNER2.5 extractor component in the LLM's slot, every resolver it ships measured against gold and against what gold cannot see, and a mention-level resolver that keeps names, aliases and edge support | Neo4j + APOC (§4 on) |
+| | ***The neo4j-graphrag agent-memory series*** — [below](#the-neo4j-graphrag-agent-memory-series-1830) | |
+| **[18](notebooks/18_neo4j_graphrag_atlas.ipynb)** | **Atlas** — every major surface of neo4j-graphrag 1.24 with a runnable example: LLM interfaces, structured output, tool calling, embeddings, message history, indexes, filters and the `SEARCH` clause, every retriever, prompt templates, a deprecation census | memory Neo4j, OpenAI (cached) |
+| **[19](notebooks/19_conversations_lexical_graph.ipynb)** | **Conversations as a lexical graph** — turns vs characters, loaders, the lexical graph as Session/Message, batched embedding, tool calls as structure with no LLM, in-database `ai.text.embed`, and chunk granularity against BEAM's gold evidence | memory Neo4j, OpenAI (cached) |
+| **[20](notebooks/20_schema_for_memory.ipynb)** | **A schema for memory** — `GraphSchema` in depth, schemas learned from text and read from the graph, pruning on a real extraction, schema-as-prompt vs schema-as-response-format, constraints on Community | memory Neo4j, OpenAI (cached) |
+| **[21](notebooks/21_extracting_memories.ipynb)** | **Extracting memories** — graphrag's extractor vs a windowed, evidence-linked memory extractor; the canonical build (4 BEAM conversations, 300 DolphinBench messages, 100 STATE-Bench trajectories); recall against gold facts | memory Neo4j, OpenAI (cached) |
+| **[22](notebooks/22_resolving_entities.ipynb)** | **Resolving entities across sessions** — graphrag's three resolvers vs vector-candidate + LLM adjudication and a GDS resolver, scored on independently labelled held-out gold | memory Neo4j + GDS, OpenAI (cached) |
+| **[23](notebooks/23_time_and_change.ipynb)** | **Time and change** — bi-temporal memory, supersession / contradiction / reinforcement by an LLM judge + verifier vs aspect keys and cosine thresholds, held out on BEAM's own probes | memory Neo4j, OpenAI (cached) |
+| **[24](notebooks/24_write_pipeline.ipynb)** | **The write pipeline** — the 1.x orchestrator in depth via the full memory write pipeline; events, SimpleKGPipeline, config files, ParquetWriter, failure semantics | memory Neo4j, OpenAI (cached) |
+| **[25](notebooks/25_builtin_retrievers.ipynb)** | **Retrievers I** — every built-in retriever and GraphRAG on a multi-user memory graph, with a shared evidence-recall harness and rubric judge | memory Neo4j, OpenAI (cached) |
+| **[26](notebooks/26_gds_for_agent_memory.ipynb)** | **GDS for agent memory** — the GDS 2.x client on per-user projections: importance, topics, consolidation, FastRP, paths, Steiner trees, a sleep-time analytics job | memory Neo4j + GDS, OpenAI (cached) |
+| **[27](notebooks/27_custom_retrievers_context.ipynb)** | **Retrievers II and context assembly** — custom graphrag retrievers (as-of, profile, PPR, Steiner, time window, topics, fusion), a router, and a token-budgeted ContextAssembler, tuned on a dev split and held out | memory Neo4j + GDS, OpenAI (cached) |
+| **[28](notebooks/28_memory_agent_evaluation.ipynb)** | **The memory agent, end to end** — a tool-calling memory agent on BEAM, DolphinBench (its own harness and graders) and STATE-Bench (its Agent Learning Track) against no-memory and full-context baselines | memory Neo4j + GDS, OpenAI (cached), `--extra bench` |
+| **[29](notebooks/29_graphrag_v2.ipynb)** | **v2** — issue #555 and the `v2` branch, the dataflow Pipeline DSL with the write path ported to it, v2 hands-on, a migration grep and a gap analysis | memory Neo4j, `uv`, OpenAI (cached) |
+| 30 | **TypeSafe judgments for memory** — remember gate, memory kind, supersession, reranking, abstention and a tool-call gate as System One judgments. *Built, not yet run: the TypeSafe account needs API credits* | `TYPESAFE_API_KEY` with credits |
 
 Notebooks 01–09 and 15–17 need no API key (16's Jev section excepted; it skips itself without one). 03, 05, 06 and 07 use the `claude` CLI (already authenticated if you use
 Claude Code) through `kgx.llm.ClaudeCLI`; **notebooks 09 and 17 use no LLM at all**, by design.
@@ -50,6 +64,75 @@ LLM and with a real resolver. `kgx.graphrag.GlinerEntityRelationExtractor` is an
 that decodes each chunk against the pipeline's own `GraphSchema`, so the package's splitter, chunk embedder,
 pruner, writer, resolvers and retrievers run on GLiNER2.5 output unchanged. It needs neo4j-graphrag ≥ 1.19,
 where the components moved out of `experimental`.
+
+### The neo4j-graphrag agent-memory series (18–30)
+
+Every surface of [neo4j-graphrag](https://github.com/neo4j/neo4j-graphrag-python) 1.24 and the GDS Python
+client 2.4, learned through one use case — **agent memory**: entities, preferences, decisions, facts, goals,
+commitments and instructions extracted from user and agent messages and tool calls, resolved across sessions,
+kept current as they change, and assembled into context — measured on three public benchmarks:
+[BEAM](https://huggingface.co/datasets/Mohammadta/BEAM), [DolphinBench](https://huggingface.co/datasets/mem0ai/dolphinbench)
+and Microsoft's [STATE-Bench](https://github.com/microsoft/STATE-Bench). The plan, decisions and graph model
+are in [docs/AGENT_MEMORY_SERIES.md](docs/AGENT_MEMORY_SERIES.md).
+
+**What it needs.** The 2026.x Neo4j with APOC, GDS and the GenAI plugin (`scripts/neo4j_memory_up.sh`, bolt
+7691 — separate from the 5.26 database notebooks 01–17 use), and `OPENAI_API_KEY` in `.env`. All OpenAI
+traffic goes through `kgx.glm`, which wraps graphrag's own `OpenAILLM`/`OpenAIEmbeddings` at the client:
+every request is cached content-addressed, every live call is written to a ledger with its list-price cost,
+and a hard cap (`KGX_OPENAI_BUDGET_USD`) refuses live calls past it. **Every notebook re-executes with
+`KGX_OPENAI_OFFLINE=1` at zero cost**; the first full build of the series cost about $73. Benchmark data is
+downloaded at runtime into `output/bench/` (BEAM is CC-BY-SA; nothing is vendored). Notebook 28 also needs
+`uv sync --extra bench` for the DolphinBench and STATE-Bench harnesses.
+
+**How it was built.** Each notebook was implemented, executed headless, reviewed by an independent agent that
+re-executed it offline and checked every claim against the outputs and the installed package source, then
+fixed. Three reviews found in-sample evaluation and forced held-out tests: gold labelled by an agent that had
+never seen the resolver (22), BEAM's own probes on conversations the method was never developed on (23), and
+a dev/held-out split with frozen code hashes (27, 28).
+
+**Findings** (each notebook shows the working; numbers are from the committed outputs):
+
+- **Filtered vector search never reaches the `SEARCH` clause on Neo4j 2026.10** (19, 25): graphrag reads the
+  index's filterable properties from an `indexConfig` key the server no longer reports, so every filtered
+  search falls back to an exact scan. Supplying them makes in-index search 3–4× faster at top-10 overlap
+  ≥ 0.998. And **a filter that matches no node crashes the `SEARCH` path** with a `DatabaseError` graphrag's
+  fallback does not catch — a new user's first query. `kgx.memory.retrieval` guards both.
+- **graphrag's `Neo4jWriter` clears its temporary ids on every node in the database** (29), so two writers
+  can drop each other's relationships while both report `SUCCESS`. `kgx.memory.extract.AtomicMemoryWriter`
+  writes nodes, relationships and its own cleanup in one transaction.
+- **Pruning removes any node left without properties** (20, 21) — including the per-turn `User` nodes an
+  extractor emits, which detached the user from 47 of 49 memories.
+- **A memory is not a triple, but graphrag's extractor kept stance anyway** (21): given the memory schema it
+  preserved polarity and comparisons in 9 of 10 stance-bearing turns (the series' own extractor 7 of 10;
+  n = 10, not significant), at 1.25× the cost per turn at equal granularity.
+- **Supersession cannot ride on a key** (23): the extractor's `aspect` agrees with itself across runs only
+  ~56% of the time, and exact keys connect 3 of 13 gold updates. An LLM judge plus a verifier halves
+  over-supersession; held out on BEAM's own probes it gets 2 of 4 knowledge updates and 2 of 4
+  contradictions, against 6 of 8 and 5 of 8 in sample.
+- **Entity resolution needs reading, not string similarity** (22): SEARCH-clause candidates, rules and an LLM
+  adjudicator under cannot-links reach F1 0.995 on held-out beam:16 and 0.912 (7 violations) on DolphinBench's
+  hard service-vs-work-vs-document mentions; there graphrag's exact match scores 0.730 and its fuzzy resolver
+  0.633 with 27 must-not-merge violations.
+- **Graph structure did not help retrieval here** (26, 27): PageRank importance does not predict what the
+  benchmarks ask about (AUC 0.50 on BEAM, 0.57 on DolphinBench), recency predicts it backwards, and FastRP, personalised PageRank and
+  prize-collecting Steiner trees add nothing reliable over text. GDS's `prize_steiner_tree` returns empty
+  solutions where trees exist (4-node repro in 26).
+- **Memories carry as much as raw messages at a thirteenth of the context** (25): 0.559 vs 0.560 on 80 BEAM
+  probes, no detectable difference. Built-in hybrid search leaks other users' memories, and its weights tuned
+  on one benchmark do not transfer to the other.
+- **Assembling context helps with conflicts more than with recall** (27, 28): the token-budgeted assembler
+  does not recover more gold than scoped vector search, and end to end its gain over plain memories is not
+  significant on held-out probes — except on contradiction resolution, where its explicit CONFLICT lines
+  lift every held-out probe.
+- **End to end, full context is the bar while it fits** (28): graph memory beats no memory on BEAM by
+  +0.33 but trails putting the whole conversation in gpt-5.6-luna's million-token window by about 0.12;
+  the assembler is indistinguishable from full context on the canonical probes at ~960 tokens. On
+  DolphinBench, memories plus their evidence turns tie the full history at 1/15 of the tokens — what memory
+  loses is detail at extraction, not retrieval. On STATE-Bench, procedural learnings changed nothing
+  (0.60 vs 0.60).
+- **v2 is early** (29): one of #555's six breaking changes has landed on the `v2` branch (a single
+  message-list `BaseLLM`). The new dataflow DSL contains a poisoned episode where the 1.x orchestrator
+  aborts, and one session of the series' write path runs on the branch with byte-identical extraction.
 
 ---
 
@@ -206,8 +289,27 @@ src/kgx/            the library
   frameworks.py     LangChain / LlamaIndex / graphrag adapters
   gazetteer.py      controlled-vocabulary entity linking
   domains.py        travel / customer service / shopping ontologies
-  data/             synthetic corpora with gold labels; beer.py fetches Magellan Beer
-notebooks/          01-17, see the table above
+  data/             synthetic corpora with gold labels; beer.py fetches Magellan Beer;
+                    memory_er_gold*.json and memory_change_gold.json for notebooks 22-23
+  glm.py            graphrag's OpenAI classes over a cached client, spend ledger and hard cap (18-30)
+  bench.py          BEAM, DolphinBench and STATE-Bench loaders (runtime download, pinned commits)
+  memory/           the agent-memory library behind notebooks 18-30:
+    store.py          the 2026.x Neo4j: partitions by source, indexes, users
+    conversation.py   benchmark data as episodes and graphrag TextChunks; TurnSplitter
+    schema.py         memory ontology as GraphSchema + strict Pydantic
+    extract.py        MemoryExtractor, ToolCallExtractor, AtomicMemoryWriter, GraphEmbedder, ingest
+    build.py          the canonical partitions (ensure_all) and the Batch API path
+    resolve.py        entity resolution across sessions; the :Mention layer; ensure_resolved
+    temporal.py       supersession / contradiction; bi-temporal queries; ensure_temporal
+    analytics.py      the GDS layer: importance, topics, RELATED, FastRP; ensure_analytics
+    retrieval.py      guarded retriever factories, the evidence-recall harness, the rubric judge
+    retrievers.py     custom graphrag Retrievers: as-of, profile, PPR, Steiner, time window, fusion
+    context.py        the token-budgeted ContextAssembler
+    pipeline.py       the write path in graphrag's 1.x orchestrator; dataflow.py, in the v2 DSL
+    agent.py          the memory agent; benchmarks.py, the three benchmarks' harness adapters
+    lexical.py, schemas.py, evaluate.py, judgments.py   notebook helpers (19, 20, 21, 30)
+notebooks/          01-30, see the table above
+docs/AGENT_MEMORY_SERIES.md   the plan and graph model for notebooks 18-30
 docs/LANDSCAPE.md   survey of the alternatives at every stage
 output/             generated graphs, Cypher, CSVs (gitignored)
 ```
@@ -228,7 +330,13 @@ for browsing.
 ```bash
 scripts/neo4j_up.sh          # docker if available, a local tarball under .neo4j/ if not
 uv run python scripts/neo4j_restore.py   # reload notebook 02's graph + the four indexes
+scripts/neo4j_memory_up.sh   # notebooks 18-30: Neo4j 2026.10 + APOC + GDS + GenAI on bolt 7691
 ```
+
+Notebooks 18–30 use their own database. Each rebuilds what it needs from the OpenAI cache in its setup cell
+(`build.ensure_all → resolve.ensure_resolved → temporal.ensure_temporal → analytics.ensure_analytics`, all
+idempotent and free on re-run). On Community, the default store format cannot hold the native `VECTOR`
+type, so embeddings stay float lists — which is what graphrag writes anyway.
 
 Both are idempotent. `neo4j_up.sh` prefers Docker and falls back to a native install, so the notebooks keep
 working when Docker Desktop is down. `neo4j_restore.py` rebuilds the database from

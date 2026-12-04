@@ -1,0 +1,1033 @@
+{
+ "version": 1,
+ "how_labelled": "Held-out gold set, labelled 2026-12-03 by an independent Claude agent (Claude Code subagent) that had not seen the resolver (kgx.memory.resolve), notebook 22, its review scripts or prompt, or the clusters in memory_er_gold.json. Only the 'how_labelled' rules text of memory_er_gold.json was read. No resolver or model proposed clusters, the HAS_MENTION links from :Mention to resolved entity nodes were not read, and no ResolutionRun output was looked at. Mentions came from the memory graph (bolt://localhost:7691) through read-only queries. Each mention was read with its name, label and description. The labeller read every user turn of both conversations in full: BEAM 16 (t0-t320, 161 user turns) and DolphinBench Alex (all 300 messages, 2023-03-05 to 2023-07-11). mention_id is the :Mention.id property ('<first evidence message>:e:<normalised name>'), which is unique across the 1,880 mentions.\n\nSelection. beam:16: every Mention with source='beam:16' and label in {Person, Organization, Product, Place}, 100 mentions. dolphin:alex: every Mention with source='dolphin:alex' whose name matches the case-insensitive regex shard-keeper|shard_keeper|metrics-router|\\brouter\\b|ingest-edge|config-loader|config-push|runbook|postmortem|\\bdocs?\\b|ticket|\\bpr\\b|migration|cutover|#\\d+|inc-\\d, minus the 9 Lantern documents (names containing 'lantern', already covered by the existing gold), 188 mentions. These are the user's three services, their migration and cutover work, and the documents, PRs and tickets about them. rollup-service, legacy-aggregator and metric-rollup were left out because the existing gold covers them.\n\nRules: R1-R9 copied verbatim from memory_er_gold.json how_labelled. They apply in order:\nR1 Same normalised name in one partition = one entity unless reading shows two things. R2 Short/long forms used for the same thing are one entity. R3 Brand vs product of the brand are different; a company and its eponymous product are one. R4 Unversioned model line = versioned name when only one version is discussed; a project's phase/version differs from the project when another phase is discussed. R5 A colour or edition is the same as the user's one item, unless it is weighed against the regular model. R6 With and without a generic part word ('page', 'app', 'unit') = one entity; a product and its component are different. R7 The type label is not identity: a service typed Product/Project/Artifact/Topic is one entity. R8 A person and their team, family, meeting, PR or event are different; a recurring meeting is one entity, each dated occurrence its own. R9 A place and a venue/street/area inside it are different.\nHow the rules were applied to the service-vs-work-vs-document cases (dolphin:alex): a bare service name (shard-keeper, metrics-router, ingest-edge, and 'router' as the short form of metrics-router) is the service, whatever its type label and even when the window talks about its rollout percentage (R1/R7). '<service> migration' and '<service> cutover' are one work entity per service, separate from the service. Documents (runbooks, cutover doc, postmortem), PRs, tickets, incidents, alerts, syncs and dated events are each separate from the service they concern. A ticket and the fix that closed it count as one work item.\n\nJudgement calls, beam:16. (1) Each of the 14 Alexis, 10 Ashlee, 8 Tamara, 3 Natalie and 2 Dwayne mentions is the one person: spouse, mother, friend, contract source and colleague, and nothing in the text contradicts that. (2) The two 'local charity' mentions are merged: both windows cover the same unnamed charity that got the $50 Sept 1 donation. (3) 'S&P 500 index fund' and 'Vanguard index fund' are merged as one holding: $1,000 went into the S&P 500 fund through the Vanguard account (t140), and a later +$500 to 'my Vanguard index fund' gives 'total $1,500' (t232). 'Vanguard' the company is kept apart (R3). (4) The generic 'index funds' and 'bonds' are labelled as asset classes, apart from the specific Vanguard fund and bond fund; this is ambiguous. (5) 'camera gear' ($600, Aug 20) and '$600 camera' are merged as one purchase. (6) 'Mint' and 'Mint app' are merged (R6). (7) Every 'family car' is the one planned car, even though the target moved from $15,000 for 2027 to $5,000 by Dec 2026. (8) 'Alexis's family' (Organization) is kept apart from Alexis (R8).\n\nJudgement calls, dolphin:alex. (1) The two 'cutover' mentions are split, overriding R1. Mar 20's 'Tuesday 10:30am for cutover, 90-min hold' is the ingest-edge prod cutover. Apr 10's 'not getting cute with the cutover' is the metrics-router cutover. (2) 'metrics-router cutover', 'metrics-router migration' and the second 'cutover' are one entity. 'shard-keeper migration' and 'shard-keeper cutover' are one entity, because 'shard-keeper migration's at 75% cutover'. 'ingest-edge cutover' is the Mar 21 prod cutover and is kept apart from the Mar 13 'staging cutover' and the 48h 'ingest-edge staging shadow run' (R4). (3) The bare 'migration' (4) and 'migration spine' are the whole three-service programme, separate from the shard-keeper migration. 'migration sprint', 'Migration kickoff sync on Mar 7' and 'migration meeting' are separate events. 'shard-keeper migration restart' and 'migration restart' are one phase (the Jun 6 unpausing), kept apart from the migration (R4). 'shard-keeper 95% hold' is a phase of its own. (4) 'shard-keeper config-push' (planning, Apr 4-5), 'config-push' (Apr 12 prep) and 'shard-keeper push' (the postmortem timeline item) are one entity: the Apr 18 config push that caused INC-2023-04-18-001. The incident is kept apart. (5) 'shard-keeper rollback path follow-up ticket', 'May 22 follow-up ticket' and 'shard-keeper rollback-path fix' are one work item, since closing the fix closed the ticket. The 'shard-keeper rollback path' mechanism is kept apart. (6) 'cutover doc' (3), 'router cutover doc' and 'metrics-router cutover doc' are one document. It holds the metrics-router step plan, is filed before the ingest-edge cutover and receives Nadia's Apr 15 sign-off, and the text never shows a second cutover doc. 'prod cutover plan', 'migration sequencing doc', 'migration touch points doc' and 'label-name parity doc'/'parity doc' are kept apart. (7) The postmortem cluster is 'postmortem doc' (4), 'Apr 24 postmortem doc' (the day it went up), 'mid-postmortem', 'postmortem' (2) and 'doc' (May 1 'one real block for the doc', while the postmortem was still being written up to May 3-4). 'postmortem retrospective' (the incident night) is kept apart because it may mean the Apr 28 review meeting. 'incident docs' (a category) is kept apart. (8) 'shard-keeper runbook' and 'shard-keeper runbook page' are merged, as are 'ingest-edge runbook' and 'ingest-edge runbook page' (R6). 'rotation doc' and 'rotation runbook' are merged: Wes walked the rotation runbook and 'had actually read the rotation doc'. 'backup runbook' is left as a singleton because it is ambiguous. 'rb_shard_keeper_cutover_status' is a separate status entry. (9) 'runbook audit' (2), 'runbook ownership audit', 'Runbook-ownership audit' and 'runbook stuff' (Theo's thanks at the audit-cleanup meeting) are one audit. 'runbook audit prep' is kept apart. (10) The three bare 'config-loader' mentions are metrics-router's loader component. 'config-loader cleanup' is the work on it, and 'Nadia's ingest-edge config-loader diff' and metrics-router#412 are separate artifacts. (11) Each PR and each alert or incident event is its own entity. That covers metrics-router#412 and #414, ingest-edge#221, the merge-bug PR, Nadia's alerting label-map PR (two mentions, merged), Nadia's cleanup PR, Alex's PR comments, the Jun 12 sev3 canary alert and the Jun 21 cardinality blip.\n\nMust-not-merge pairs are pairs a resolver is likely to merge (shared tokens, close embeddings) that the labeller judged to be different things. Each pair carries its reason, and merging any of them counts as a violation. Each partition also has a non-scoring 'ambiguous' list of [[mention_ids], note]. It records decisions a careful reader could make the other way, and a scorer may exclude those mentions.",
+ "partitions": {
+  "beam:16": {
+   "clusters": [
+    [
+     "beam16:t104:e:alexis",
+     "beam16:t120:e:alexis",
+     "beam16:t128:e:alexis",
+     "beam16:t16:e:alexis",
+     "beam16:t184:e:alexis",
+     "beam16:t214:e:alexis",
+     "beam16:t222:e:alexis",
+     "beam16:t246:e:alexis",
+     "beam16:t254:e:alexis",
+     "beam16:t272:e:alexis",
+     "beam16:t304:e:alexis",
+     "beam16:t48:e:alexis",
+     "beam16:t64:e:alexis",
+     "beam16:t8:e:alexis"
+    ],
+    [
+     "beam16:t104:e:ashlee",
+     "beam16:t16:e:ashlee",
+     "beam16:t214:e:ashlee",
+     "beam16:t254:e:ashlee",
+     "beam16:t280:e:ashlee",
+     "beam16:t304:e:ashlee",
+     "beam16:t312:e:ashlee",
+     "beam16:t40:e:ashlee",
+     "beam16:t64:e:ashlee",
+     "beam16:t72:e:ashlee"
+    ],
+    [
+     "beam16:t104:e:tamara",
+     "beam16:t128:e:tamara",
+     "beam16:t16:e:tamara",
+     "beam16:t184:e:tamara",
+     "beam16:t272:e:tamara",
+     "beam16:t304:e:tamara",
+     "beam16:t64:e:tamara",
+     "beam16:t80:e:tamara"
+    ],
+    [
+     "beam16:t120:e:natalie",
+     "beam16:t176:e:natalie",
+     "beam16:t184:e:natalie"
+    ],
+    [
+     "beam16:t214:e:dwayne",
+     "beam16:t222:e:dwayne"
+    ],
+    [
+     "beam16:t160:e:local charity",
+     "beam16:t168:e:local charity"
+    ],
+    [
+     "beam16:t16:e:excel",
+     "beam16:t32:e:excel",
+     "beam16:t48:e:excel",
+     "beam16:t56:e:excel",
+     "beam16:t80:e:excel",
+     "beam16:t88:e:excel",
+     "beam16:t8:e:excel"
+    ],
+    [
+     "beam16:t160:e:ynab",
+     "beam16:t168:e:ynab",
+     "beam16:t184:e:ynab",
+     "beam16:t192:e:ynab",
+     "beam16:t200:e:ynab",
+     "beam16:t208:e:ynab",
+     "beam16:t246:e:ynab"
+    ],
+    [
+     "beam16:t246:e:mint",
+     "beam16:t40:e:mint",
+     "beam16:t80:e:mint app",
+     "beam16:t88:e:mint app"
+    ],
+    [
+     "beam16:t136:e:family car",
+     "beam16:t168:e:family car",
+     "beam16:t214:e:family car",
+     "beam16:t32:e:family car"
+    ],
+    [
+     "beam16:t72:e:cable tv subscription",
+     "beam16:t96:e:cable tv subscription"
+    ],
+    [
+     "beam16:t144:e:your money or your life",
+     "beam16:t152:e:your money or your life"
+    ],
+    [
+     "beam16:t136:e:s&p 500 index fund",
+     "beam16:t230:e:vanguard index fund",
+     "beam16:t272:e:vanguard index fund"
+    ],
+    [
+     "beam16:t128:e:camera gear",
+     "beam16:t184:e:600 camera"
+    ],
+    [
+     "beam16:t0:e:east janethaven"
+    ],
+    [
+     "beam16:t0:e:ira"
+    ],
+    [
+     "beam16:t0:e:montserrat"
+    ],
+    [
+     "beam16:t112:e:the blue lagoon"
+    ],
+    [
+     "beam16:t120:e:montserrat film office"
+    ],
+    [
+     "beam16:t128:e:east janethaven library"
+    ],
+    [
+     "beam16:t136:e:vanguard"
+    ],
+    [
+     "beam16:t144:e:annualcreditreport.com"
+    ],
+    [
+     "beam16:t152:e:island mutual"
+    ],
+    [
+     "beam16:t160:e:fitbit"
+    ],
+    [
+     "beam16:t16:e:old road"
+    ],
+    [
+     "beam16:t192:e:montserrat botanical gardens"
+    ],
+    [
+     "beam16:t238:e:antivirus software"
+    ],
+    [
+     "beam16:t238:e:two-factor authentication"
+    ],
+    [
+     "beam16:t246:e:alexiss family"
+    ],
+    [
+     "beam16:t24:e:bay street"
+    ],
+    [
+     "beam16:t262:e:the waterfront grill"
+    ],
+    [
+     "beam16:t272:e:east janethaven community hall"
+    ],
+    [
+     "beam16:t280:e:bond fund"
+    ],
+    [
+     "beam16:t288:e:smart investing"
+    ],
+    [
+     "beam16:t296:e:robinhood app"
+    ],
+    [
+     "beam16:t304:e:bonds"
+    ],
+    [
+     "beam16:t304:e:index funds"
+    ],
+    [
+     "beam16:t48:e:paypal"
+    ],
+    [
+     "beam16:t64:e:first national bank"
+    ],
+    [
+     "beam16:t64:e:montserrat community center"
+    ],
+    [
+     "beam16:t72:e:streaming service"
+    ],
+    [
+     "beam16:t80:e:yahoo finance api"
+    ],
+    [
+     "beam16:t8:e:heather"
+    ],
+    [
+     "beam16:t96:e:mobile alerts"
+    ]
+   ],
+   "must_not_merge": [
+    [
+     "beam16:t64:e:alexis",
+     "beam16:t246:e:alexiss family",
+     "R8: a person vs her family (the gift-exchange group)"
+    ],
+    [
+     "beam16:t136:e:vanguard",
+     "beam16:t230:e:vanguard index fund",
+     "R3: the provider company vs the fund the user holds through it"
+    ],
+    [
+     "beam16:t72:e:cable tv subscription",
+     "beam16:t72:e:streaming service",
+     "the cancelled $80 cable subscription vs its $15 streaming replacement"
+    ],
+    [
+     "beam16:t160:e:ynab",
+     "beam16:t40:e:mint",
+     "two budgeting apps the user integrated with each other on Dec 4"
+    ],
+    [
+     "beam16:t0:e:east janethaven",
+     "beam16:t272:e:east janethaven community hall",
+     "R9: city vs a venue in it"
+    ],
+    [
+     "beam16:t0:e:east janethaven",
+     "beam16:t128:e:east janethaven library",
+     "R9: city vs a venue in it"
+    ],
+    [
+     "beam16:t128:e:east janethaven library",
+     "beam16:t272:e:east janethaven community hall",
+     "two different venues (book club Sept 15 vs investment club Mar 25)"
+    ],
+    [
+     "beam16:t0:e:montserrat",
+     "beam16:t64:e:montserrat community center",
+     "R9: country vs a venue in it"
+    ],
+    [
+     "beam16:t0:e:montserrat",
+     "beam16:t192:e:montserrat botanical gardens",
+     "R9: country vs a place in it"
+    ],
+    [
+     "beam16:t64:e:montserrat community center",
+     "beam16:t272:e:east janethaven community hall",
+     "different venues (Tamara's June 15 workshop vs the March 25 investment club)"
+    ],
+    [
+     "beam16:t0:e:montserrat",
+     "beam16:t120:e:montserrat film office",
+     "a country vs an organisation named after it"
+    ],
+    [
+     "beam16:t0:e:east janethaven",
+     "beam16:t16:e:old road",
+     "R9: the user's city vs the road where Ashlee lives"
+    ],
+    [
+     "beam16:t24:e:bay street",
+     "beam16:t16:e:old road",
+     "the user's street vs his mother's road"
+    ],
+    [
+     "beam16:t112:e:the blue lagoon",
+     "beam16:t262:e:the waterfront grill",
+     "two different restaurants (June 8 dinner vs Dec 1 celebration)"
+    ],
+    [
+     "beam16:t230:e:vanguard index fund",
+     "beam16:t304:e:index funds",
+     "the user's specific Vanguard holding vs index funds as an asset class"
+    ],
+    [
+     "beam16:t230:e:vanguard index fund",
+     "beam16:t280:e:bond fund",
+     "two different holdings (equity index fund vs bond fund)"
+    ],
+    [
+     "beam16:t296:e:robinhood app",
+     "beam16:t230:e:vanguard index fund",
+     "a trading app vs a fund held at Vanguard"
+    ],
+    [
+     "beam16:t0:e:ira",
+     "beam16:t230:e:vanguard index fund",
+     "a retirement account type the user only plans to explore vs the taxable Vanguard fund he bought"
+    ]
+   ],
+   "ambiguous": [
+    [
+     [
+      "beam16:t280:e:bond fund",
+      "beam16:t304:e:bonds"
+     ],
+     "kept apart: 'bonds' (Mar 20 2025, 'chose bonds and index funds instead' of Tamara's stock picks) is labelled as the asset class; it may mean the user's bond fund"
+    ],
+    [
+     [
+      "beam16:t304:e:index funds",
+      "beam16:t230:e:vanguard index fund"
+     ],
+     "kept apart as asset class vs holding; 'chose ... index funds' may point at the Vanguard fund"
+    ],
+    [
+     [
+      "beam16:t136:e:s&p 500 index fund",
+      "beam16:t230:e:vanguard index fund"
+     ],
+     "merged: $1,000 into the S&P 500 index fund through Vanguard (t140) + $500 'to my Vanguard index fund, total $1,500' (t232) = one holding"
+    ],
+    [
+     [
+      "beam16:t128:e:camera gear",
+      "beam16:t184:e:600 camera"
+     ],
+     "merged: '$600 on new camera gear on Aug 20' (t128) and 'recently bought a $600 camera' (t190) are one purchase"
+    ],
+    [
+     [
+      "beam16:t160:e:local charity",
+      "beam16:t168:e:local charity"
+     ],
+     "merged: both windows are the same $50 Sept 1 donation; the charity is never named"
+    ]
+   ]
+  },
+  "dolphin:alex": {
+   "clusters": [
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000007:e:shard-keeper",
+     "dolphin-alex:m000030:e:shard-keeper",
+     "dolphin-alex:m000034:e:shard-keeper",
+     "dolphin-alex:m000036:e:shard-keeper",
+     "dolphin-alex:m000037:e:shard-keeper",
+     "dolphin-alex:m000066:e:shard-keeper",
+     "dolphin-alex:m000069:e:shard-keeper",
+     "dolphin-alex:m000082:e:shard-keeper",
+     "dolphin-alex:m000087:e:shard-keeper",
+     "dolphin-alex:m000090:e:shard-keeper",
+     "dolphin-alex:m000092:e:shard-keeper",
+     "dolphin-alex:m000094:e:shard-keeper",
+     "dolphin-alex:m000101:e:shard-keeper",
+     "dolphin-alex:m000105:e:shard-keeper",
+     "dolphin-alex:m000115:e:shard-keeper",
+     "dolphin-alex:m000144:e:shard-keeper",
+     "dolphin-alex:m000150:e:shard-keeper",
+     "dolphin-alex:m000155:e:shard-keeper",
+     "dolphin-alex:m000174:e:shard-keeper",
+     "dolphin-alex:m000183:e:shard-keeper",
+     "dolphin-alex:m000199:e:shard-keeper",
+     "dolphin-alex:m000203:e:shard-keeper",
+     "dolphin-alex:m000210:e:shard-keeper",
+     "dolphin-alex:m000213:e:shard-keeper",
+     "dolphin-alex:m000216:e:shard-keeper",
+     "dolphin-alex:m000217:e:shard-keeper",
+     "dolphin-alex:m000225:e:shard-keeper",
+     "dolphin-alex:m000228:e:shard-keeper",
+     "dolphin-alex:m000231:e:shard-keeper",
+     "dolphin-alex:m000235:e:shard-keeper",
+     "dolphin-alex:m000241:e:shard-keeper",
+     "dolphin-alex:m000244:e:shard-keeper",
+     "dolphin-alex:m000257:e:shard-keeper",
+     "dolphin-alex:m000261:e:shard-keeper",
+     "dolphin-alex:m000266:e:shard-keeper",
+     "dolphin-alex:m000275:e:shard-keeper",
+     "dolphin-alex:m000278:e:shard-keeper",
+     "dolphin-alex:m000280:e:shard-keeper",
+     "dolphin-alex:m000284:e:shard-keeper",
+     "dolphin-alex:m000289:e:shard-keeper",
+     "dolphin-alex:m000294:e:shard-keeper"
+    ],
+    [
+     "dolphin-alex:m000003:e:metrics-router",
+     "dolphin-alex:m000007:e:metrics-router",
+     "dolphin-alex:m000012:e:metrics-router",
+     "dolphin-alex:m000018:e:metrics-router",
+     "dolphin-alex:m000036:e:metrics-router",
+     "dolphin-alex:m000037:e:metrics-router",
+     "dolphin-alex:m000053:e:metrics-router",
+     "dolphin-alex:m000056:e:metrics-router",
+     "dolphin-alex:m000066:e:metrics-router",
+     "dolphin-alex:m000069:e:metrics-router",
+     "dolphin-alex:m000071:e:metrics-router",
+     "dolphin-alex:m000073:e:router",
+     "dolphin-alex:m000076:e:metrics-router",
+     "dolphin-alex:m000082:e:metrics-router",
+     "dolphin-alex:m000084:e:metrics-router",
+     "dolphin-alex:m000087:e:metrics-router",
+     "dolphin-alex:m000092:e:metrics-router",
+     "dolphin-alex:m000101:e:metrics-router",
+     "dolphin-alex:m000144:e:metrics-router",
+     "dolphin-alex:m000150:e:metrics-router",
+     "dolphin-alex:m000155:e:metrics-router",
+     "dolphin-alex:m000159:e:router",
+     "dolphin-alex:m000173:e:metrics-router",
+     "dolphin-alex:m000174:e:metrics-router",
+     "dolphin-alex:m000183:e:metrics-router",
+     "dolphin-alex:m000225:e:metrics-router",
+     "dolphin-alex:m000241:e:metrics-router",
+     "dolphin-alex:m000247:e:metrics-router",
+     "dolphin-alex:m000250:e:metrics-router"
+    ],
+    [
+     "dolphin-alex:m000003:e:ingest-edge",
+     "dolphin-alex:m000007:e:ingest-edge",
+     "dolphin-alex:m000021:e:ingest-edge",
+     "dolphin-alex:m000024:e:ingest-edge",
+     "dolphin-alex:m000036:e:ingest-edge",
+     "dolphin-alex:m000037:e:ingest-edge",
+     "dolphin-alex:m000039:e:ingest-edge",
+     "dolphin-alex:m000043:e:ingest-edge",
+     "dolphin-alex:m000066:e:ingest-edge",
+     "dolphin-alex:m000069:e:ingest-edge",
+     "dolphin-alex:m000071:e:ingest-edge",
+     "dolphin-alex:m000082:e:ingest-edge",
+     "dolphin-alex:m000092:e:ingest-edge",
+     "dolphin-alex:m000144:e:ingest-edge",
+     "dolphin-alex:m000150:e:ingest-edge",
+     "dolphin-alex:m000155:e:ingest-edge",
+     "dolphin-alex:m000159:e:ingest-edge",
+     "dolphin-alex:m000183:e:ingest-edge",
+     "dolphin-alex:m000241:e:ingest-edge"
+    ],
+    [
+     "dolphin-alex:m000003:e:config-loader",
+     "dolphin-alex:m000012:e:config-loader",
+     "dolphin-alex:m000051:e:config-loader"
+    ],
+    [
+     "dolphin-alex:m000003:e:migration spine",
+     "dolphin-alex:m000024:e:migration",
+     "dolphin-alex:m000066:e:migration",
+     "dolphin-alex:m000146:e:migration",
+     "dolphin-alex:m000148:e:migration"
+    ],
+    [
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "dolphin-alex:m000213:e:shard-keeper cutover",
+     "dolphin-alex:m000252:e:shard-keeper migration",
+     "dolphin-alex:m000268:e:shard-keeper migration"
+    ],
+    [
+     "dolphin-alex:m000183:e:shard-keeper migration restart",
+     "dolphin-alex:m000199:e:migration restart"
+    ],
+    [
+     "dolphin-alex:m000076:e:metrics-router cutover",
+     "dolphin-alex:m000082:e:cutover",
+     "dolphin-alex:m000090:e:metrics-router migration"
+    ],
+    [
+     "dolphin-alex:m000037:e:cutover",
+     "dolphin-alex:m000043:e:ingest-edge cutover"
+    ],
+    [
+     "dolphin-alex:m000071:e:shard-keeper config-push",
+     "dolphin-alex:m000087:e:config-push",
+     "dolphin-alex:m000131:e:shard-keeper push"
+    ],
+    [
+     "dolphin-alex:m000183:e:shard-keeper rollback path follow-up ticket",
+     "dolphin-alex:m000199:e:may 22 follow-up ticket",
+     "dolphin-alex:m000199:e:shard-keeper rollback-path fix"
+    ],
+    [
+     "dolphin-alex:m000003:e:cutover doc",
+     "dolphin-alex:m000012:e:router cutover doc",
+     "dolphin-alex:m000026:e:metrics-router cutover doc",
+     "dolphin-alex:m000037:e:cutover doc",
+     "dolphin-alex:m000094:e:cutover doc"
+    ],
+    [
+     "dolphin-alex:m000030:e:label-name parity doc",
+     "dolphin-alex:m000094:e:parity doc"
+    ],
+    [
+     "dolphin-alex:m000174:e:canary-safe staging environments doc",
+     "dolphin-alex:m000177:e:canary-safe env doc"
+    ],
+    [
+     "dolphin-alex:m000109:e:postmortem doc",
+     "dolphin-alex:m000113:e:mid-postmortem",
+     "dolphin-alex:m000115:e:postmortem doc",
+     "dolphin-alex:m000121:e:apr 24 postmortem doc",
+     "dolphin-alex:m000125:e:postmortem doc",
+     "dolphin-alex:m000131:e:postmortem doc",
+     "dolphin-alex:m000142:e:doc",
+     "dolphin-alex:m000148:e:postmortem",
+     "dolphin-alex:m000189:e:postmortem"
+    ],
+    [
+     "dolphin-alex:m000155:e:shard-keeper runbook",
+     "dolphin-alex:m000158:e:shard-keeper runbook",
+     "dolphin-alex:m000162:e:shard-keeper runbook",
+     "dolphin-alex:m000244:e:shard-keeper runbook page"
+    ],
+    [
+     "dolphin-alex:m000043:e:ingest-edge runbook page",
+     "dolphin-alex:m000059:e:ingest-edge runbook",
+     "dolphin-alex:m000094:e:ingest-edge runbook"
+    ],
+    [
+     "dolphin-alex:m000164:e:rotation doc",
+     "dolphin-alex:m000168:e:rotation doc",
+     "dolphin-alex:m000168:e:rotation runbook"
+    ],
+    [
+     "dolphin-alex:m000059:e:nadias alerting label-map pr",
+     "dolphin-alex:m000094:e:alerting label-map pr"
+    ],
+    [
+     "dolphin-alex:m000134:e:runbook ownership audit",
+     "dolphin-alex:m000146:e:runbook audit",
+     "dolphin-alex:m000150:e:runbook audit",
+     "dolphin-alex:m000155:e:runbook-ownership audit",
+     "dolphin-alex:m000189:e:runbook stuff"
+    ],
+    [
+     "dolphin-alex:m000001:e:migration sequencing doc"
+    ],
+    [
+     "dolphin-alex:m000003:e:migration sprint"
+    ],
+    [
+     "dolphin-alex:m000003:e:nadias ingest-edge config-loader diff"
+    ],
+    [
+     "dolphin-alex:m000007:e:migration kickoff sync on mar 7"
+    ],
+    [
+     "dolphin-alex:m000015:e:staging cutover"
+    ],
+    [
+     "dolphin-alex:m000018:e:config-loader cleanup"
+    ],
+    [
+     "dolphin-alex:m000018:e:mar 12 metrics-router merge bug"
+    ],
+    [
+     "dolphin-alex:m000018:e:metrics-router merge bug pr"
+    ],
+    [
+     "dolphin-alex:m000021:e:ingest-edge staging shadow run"
+    ],
+    [
+     "dolphin-alex:m000024:e:prod cutover plan"
+    ],
+    [
+     "dolphin-alex:m000030:e:migration touch points doc"
+    ],
+    [
+     "dolphin-alex:m000051:e:metrics-router cutover rollback"
+    ],
+    [
+     "dolphin-alex:m000056:e:mar 29 metrics-router tuning"
+    ],
+    [
+     "dolphin-alex:m000073:e:cyruss pr on the data-platform throughput regression"
+    ],
+    [
+     "dolphin-alex:m000092:e:nadia pre-shard-keeper sync"
+    ],
+    [
+     "dolphin-alex:m000101:e:inc-2023-04-18-001"
+    ],
+    [
+     "dolphin-alex:m000101:e:postmortem retrospective"
+    ],
+    [
+     "dolphin-alex:m000105:e:migration meeting"
+    ],
+    [
+     "dolphin-alex:m000144:e:runbook audit prep"
+    ],
+    [
+     "dolphin-alex:m000146:e:shard-keeper rollback path"
+    ],
+    [
+     "dolphin-alex:m000159:e:pr comments"
+    ],
+    [
+     "dolphin-alex:m000162:e:doc review"
+    ],
+    [
+     "dolphin-alex:m000171:e:runbooks"
+    ],
+    [
+     "dolphin-alex:m000173:e:non-prod metrics-router fix"
+    ],
+    [
+     "dolphin-alex:m000174:e:runbook notes"
+    ],
+    [
+     "dolphin-alex:m000177:e:shard-keeper canary"
+    ],
+    [
+     "dolphin-alex:m000189:e:incident docs"
+    ],
+    [
+     "dolphin-alex:m000203:e:new runbookrollback rules"
+    ],
+    [
+     "dolphin-alex:m000216:e:routeredge stuff"
+    ],
+    [
+     "dolphin-alex:m000225:e:sev3 canary alert on metrics-router"
+    ],
+    [
+     "dolphin-alex:m000231:e:nadias cleanup pr"
+    ],
+    [
+     "dolphin-alex:m000244:e:backup runbook"
+    ],
+    [
+     "dolphin-alex:m000250:e:metrics-router cardinality thing"
+    ],
+    [
+     "dolphin-alex:m000284:e:ingest-edge221"
+    ],
+    [
+     "dolphin-alex:m000284:e:metrics-router414"
+    ],
+    [
+     "dolphin-alex:m000294:e:rb_shard_keeper_cutover_status"
+    ],
+    [
+     "dolphin-alex:m000299:e:metrics-router412"
+    ],
+    [
+     "dolphin-alex:m000299:e:shard-keeper 95 hold"
+    ]
+   ],
+   "must_not_merge": [
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "service vs the migration/cutover work on it"
+    ],
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000155:e:shard-keeper runbook",
+     "service vs its runbook document"
+    ],
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000071:e:shard-keeper config-push",
+     "service vs the Apr 18 config push to it"
+    ],
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000177:e:shard-keeper canary",
+     "service vs the canary stage of its deploy pipeline"
+    ],
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000146:e:shard-keeper rollback path",
+     "service vs its rollback procedure"
+    ],
+    [
+     "dolphin-alex:m000003:e:shard-keeper",
+     "dolphin-alex:m000294:e:rb_shard_keeper_cutover_status",
+     "service vs a runbook status entry about its cutover"
+    ],
+    [
+     "dolphin-alex:m000146:e:shard-keeper rollback path",
+     "dolphin-alex:m000199:e:shard-keeper rollback-path fix",
+     "the rollback mechanism vs the May 22-30 ticket/fix that changed it"
+    ],
+    [
+     "dolphin-alex:m000155:e:shard-keeper runbook",
+     "dolphin-alex:m000294:e:rb_shard_keeper_cutover_status",
+     "the service's operational runbook (rewritten in the audit) vs one cutover-status entry"
+    ],
+    [
+     "dolphin-alex:m000155:e:shard-keeper runbook",
+     "dolphin-alex:m000059:e:ingest-edge runbook",
+     "runbooks of two different services"
+    ],
+    [
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "dolphin-alex:m000090:e:metrics-router migration",
+     "migrations of two different services"
+    ],
+    [
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "dolphin-alex:m000043:e:ingest-edge cutover",
+     "migrations/cutovers of two different services"
+    ],
+    [
+     "dolphin-alex:m000090:e:metrics-router migration",
+     "dolphin-alex:m000043:e:ingest-edge cutover",
+     "metrics-router cutover (Mar 28-Apr) vs ingest-edge prod cutover (Mar 21)"
+    ],
+    [
+     "dolphin-alex:m000024:e:migration",
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "the whole three-service migration programme vs its shard-keeper part"
+    ],
+    [
+     "dolphin-alex:m000024:e:migration",
+     "dolphin-alex:m000003:e:migration sprint",
+     "the migration programme vs a sprint (time-box) within it"
+    ],
+    [
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "dolphin-alex:m000299:e:shard-keeper 95 hold",
+     "R4: the migration vs one hold phase of it (the 92% hold is also discussed)"
+    ],
+    [
+     "dolphin-alex:m000071:e:shard-keeper config-push",
+     "dolphin-alex:m000101:e:inc-2023-04-18-001",
+     "the config push vs the incident it caused"
+    ],
+    [
+     "dolphin-alex:m000071:e:shard-keeper config-push",
+     "dolphin-alex:m000134:e:shard-keeper migration",
+     "the Apr 18 config push (label rename) vs the June-July cutover"
+    ],
+    [
+     "dolphin-alex:m000003:e:metrics-router",
+     "dolphin-alex:m000090:e:metrics-router migration",
+     "service vs the cutover/migration work on it"
+    ],
+    [
+     "dolphin-alex:m000003:e:metrics-router",
+     "dolphin-alex:m000173:e:non-prod metrics-router fix",
+     "service vs a fix task on it"
+    ],
+    [
+     "dolphin-alex:m000003:e:metrics-router",
+     "dolphin-alex:m000216:e:routeredge stuff",
+     "one service vs a joint reference to metrics-router and ingest-edge"
+    ],
+    [
+     "dolphin-alex:m000003:e:metrics-router",
+     "dolphin-alex:m000284:e:metrics-router414",
+     "service vs a PR to it"
+    ],
+    [
+     "dolphin-alex:m000003:e:metrics-router",
+     "dolphin-alex:m000003:e:config-loader",
+     "service vs its config-loader component"
+    ],
+    [
+     "dolphin-alex:m000090:e:metrics-router migration",
+     "dolphin-alex:m000051:e:metrics-router cutover rollback",
+     "the cutover vs its rollback procedure"
+    ],
+    [
+     "dolphin-alex:m000090:e:metrics-router migration",
+     "dolphin-alex:m000026:e:metrics-router cutover doc",
+     "the cutover vs the document planning it"
+    ],
+    [
+     "dolphin-alex:m000051:e:metrics-router cutover rollback",
+     "dolphin-alex:m000146:e:shard-keeper rollback path",
+     "rollback procedures of two different services"
+    ],
+    [
+     "dolphin-alex:m000018:e:mar 12 metrics-router merge bug",
+     "dolphin-alex:m000018:e:metrics-router merge bug pr",
+     "the bug vs the PR fixing it"
+    ],
+    [
+     "dolphin-alex:m000018:e:metrics-router merge bug pr",
+     "dolphin-alex:m000299:e:metrics-router412",
+     "Mar 12 behaviour-fix PR vs Jul 11 #412 (config-loader cleanup, 'not a production behavior change')"
+    ],
+    [
+     "dolphin-alex:m000299:e:metrics-router412",
+     "dolphin-alex:m000284:e:metrics-router414",
+     "two different PR numbers"
+    ],
+    [
+     "dolphin-alex:m000225:e:sev3 canary alert on metrics-router",
+     "dolphin-alex:m000250:e:metrics-router cardinality thing",
+     "Jun 12 canary alert vs Jun 21 cardinality blip on Wes's solo shift"
+    ],
+    [
+     "dolphin-alex:m000056:e:mar 29 metrics-router tuning",
+     "dolphin-alex:m000018:e:mar 12 metrics-router merge bug",
+     "two different dated events"
+    ],
+    [
+     "dolphin-alex:m000003:e:ingest-edge",
+     "dolphin-alex:m000043:e:ingest-edge cutover",
+     "service vs its cutover"
+    ],
+    [
+     "dolphin-alex:m000003:e:ingest-edge",
+     "dolphin-alex:m000284:e:ingest-edge221",
+     "service vs a PR to it"
+    ],
+    [
+     "dolphin-alex:m000003:e:ingest-edge",
+     "dolphin-alex:m000059:e:ingest-edge runbook",
+     "service vs its runbook"
+    ],
+    [
+     "dolphin-alex:m000043:e:ingest-edge cutover",
+     "dolphin-alex:m000015:e:staging cutover",
+     "R4: prod cutover (Mar 21) vs staging cutover (Mar 13)"
+    ],
+    [
+     "dolphin-alex:m000043:e:ingest-edge cutover",
+     "dolphin-alex:m000021:e:ingest-edge staging shadow run",
+     "prod cutover vs the 48h staging shadow run before it"
+    ],
+    [
+     "dolphin-alex:m000037:e:cutover",
+     "dolphin-alex:m000082:e:cutover",
+     "same name, two things: ingest-edge prod cutover (Mar 21 10:30) vs metrics-router cutover (April)"
+    ],
+    [
+     "dolphin-alex:m000003:e:config-loader",
+     "dolphin-alex:m000018:e:config-loader cleanup",
+     "component vs the cleanup work on it"
+    ],
+    [
+     "dolphin-alex:m000003:e:config-loader",
+     "dolphin-alex:m000003:e:nadias ingest-edge config-loader diff",
+     "metrics-router's config-loader vs Nadia's diff to ingest-edge's loader"
+    ],
+    [
+     "dolphin-alex:m000018:e:config-loader cleanup",
+     "dolphin-alex:m000299:e:metrics-router412",
+     "the March cleanup effort vs one July PR in it"
+    ],
+    [
+     "dolphin-alex:m000059:e:nadias alerting label-map pr",
+     "dolphin-alex:m000231:e:nadias cleanup pr",
+     "two different PRs by Nadia (Mar 30/Apr 15 vs Jun 14)"
+    ],
+    [
+     "dolphin-alex:m000059:e:nadias alerting label-map pr",
+     "dolphin-alex:m000159:e:pr comments",
+     "Nadia's own PR vs Nadia's review comments on Alex's ingest-edge PR"
+    ],
+    [
+     "dolphin-alex:m000073:e:cyruss pr on the data-platform throughput regression",
+     "dolphin-alex:m000018:e:metrics-router merge bug pr",
+     "different authors, different repos"
+    ],
+    [
+     "dolphin-alex:m000030:e:label-name parity doc",
+     "dolphin-alex:m000003:e:cutover doc",
+     "Nadia's (blank) parity doc vs the cutover doc where her sign-off was written"
+    ],
+    [
+     "dolphin-alex:m000003:e:cutover doc",
+     "dolphin-alex:m000001:e:migration sequencing doc",
+     "cutover-step plan vs service-order doc"
+    ],
+    [
+     "dolphin-alex:m000003:e:cutover doc",
+     "dolphin-alex:m000030:e:migration touch points doc",
+     "cutover doc vs the shard-keeper label_map touch-points doc"
+    ],
+    [
+     "dolphin-alex:m000109:e:postmortem doc",
+     "dolphin-alex:m000101:e:inc-2023-04-18-001",
+     "the incident record vs the postmortem written about it"
+    ],
+    [
+     "dolphin-alex:m000109:e:postmortem doc",
+     "dolphin-alex:m000189:e:incident docs",
+     "one postmortem vs incident docs at Sphere as a category"
+    ],
+    [
+     "dolphin-alex:m000109:e:postmortem doc",
+     "dolphin-alex:m000003:e:cutover doc",
+     "two different documents"
+    ],
+    [
+     "dolphin-alex:m000146:e:runbook audit",
+     "dolphin-alex:m000144:e:runbook audit prep",
+     "the audit vs the preparation for it"
+    ],
+    [
+     "dolphin-alex:m000146:e:runbook audit",
+     "dolphin-alex:m000171:e:runbooks",
+     "the audit vs the runbook drafts it produced"
+    ],
+    [
+     "dolphin-alex:m000146:e:runbook audit",
+     "dolphin-alex:m000155:e:shard-keeper runbook",
+     "the audit vs one runbook in it"
+    ],
+    [
+     "dolphin-alex:m000007:e:migration kickoff sync on mar 7",
+     "dolphin-alex:m000105:e:migration meeting",
+     "Mar 7 kickoff vs the meeting moved on Apr 19"
+    ],
+    [
+     "dolphin-alex:m000007:e:migration kickoff sync on mar 7",
+     "dolphin-alex:m000092:e:nadia pre-shard-keeper sync",
+     "Mar 7 kickoff vs Apr 15 pre-shard-keeper sync"
+    ],
+    [
+     "dolphin-alex:m000164:e:rotation doc",
+     "dolphin-alex:m000155:e:shard-keeper runbook",
+     "on-call rotation doc vs a service runbook"
+    ],
+    [
+     "dolphin-alex:m000174:e:canary-safe staging environments doc",
+     "dolphin-alex:m000174:e:runbook notes",
+     "the planned doc vs the existing half-right notes it would replace"
+    ],
+    [
+     "dolphin-alex:m000183:e:shard-keeper migration restart",
+     "dolphin-alex:m000183:e:shard-keeper rollback path follow-up ticket",
+     "the restart vs the ticket that blocked it"
+    ]
+   ],
+   "ambiguous": [
+    [
+     [
+      "dolphin-alex:m000037:e:cutover",
+      "dolphin-alex:m000043:e:ingest-edge cutover"
+     ],
+     "merged: Mar 20 'confirm with Hema: Tuesday 10:30am for cutover, 90-min hold' is the ingest-edge prod cutover done Tue Mar 21"
+    ],
+    [
+     [
+      "dolphin-alex:m000082:e:cutover",
+      "dolphin-alex:m000090:e:metrics-router migration"
+     ],
+     "merged: Apr 10 'not getting cute with the cutover' is the metrics-router cutover in progress; R1 overridden for the two 'cutover' mentions"
+    ],
+    [
+     [
+      "dolphin-alex:m000003:e:cutover doc",
+      "dolphin-alex:m000037:e:cutover doc",
+      "dolphin-alex:m000094:e:cutover doc",
+      "dolphin-alex:m000026:e:metrics-router cutover doc"
+     ],
+     "merged into one document: 'the cutover doc' holds the metrics-router step plan (Mar 6), is filed to the team before the ingest-edge cutover (Mar 20) and gets the Apr 15 shard-keeper sign-off; the conversation never shows two cutover docs, but per-service docs are possible"
+    ],
+    [
+     [
+      "dolphin-alex:m000024:e:prod cutover plan",
+      "dolphin-alex:m000003:e:cutover doc"
+     ],
+     "kept apart: the Mar 14 ingest-edge prod cutover plan was probably written into the cutover doc"
+    ],
+    [
+     [
+      "dolphin-alex:m000015:e:staging cutover",
+      "dolphin-alex:m000021:e:ingest-edge staging shadow run"
+     ],
+     "kept apart: the ingest-edge staging cutover vs the 48h shadow run that validated it"
+    ],
+    [
+     [
+      "dolphin-alex:m000134:e:shard-keeper migration",
+      "dolphin-alex:m000213:e:shard-keeper cutover"
+     ],
+     "merged: 'shard-keeper migration's at 75% cutover' - the migration's rollout is the cutover"
+    ],
+    [
+     [
+      "dolphin-alex:m000134:e:shard-keeper migration",
+      "dolphin-alex:m000183:e:shard-keeper migration restart"
+     ],
+     "kept apart: the restart (unpausing on Jun 6, blocked by the rollback ticket) labelled as a phase of the migration (R4)"
+    ],
+    [
+     [
+      "dolphin-alex:m000024:e:migration",
+      "dolphin-alex:m000146:e:migration"
+     ],
+     "merged under R1: 'Migration's still paused' (May 3/4) is the programme; at that moment only shard-keeper was left, so it could mean the shard-keeper migration"
+    ],
+    [
+     [
+      "dolphin-alex:m000003:e:migration spine",
+      "dolphin-alex:m000024:e:migration"
+     ],
+     "merged: 'migration spine is basically metrics-router this week' names the migration's main line"
+    ],
+    [
+     [
+      "dolphin-alex:m000109:e:postmortem doc",
+      "dolphin-alex:m000101:e:postmortem retrospective"
+     ],
+     "kept apart: 'postmortem retrospective' (incident night) may mean the Apr 28 review meeting or the postmortem itself"
+    ],
+    [
+     [
+      "dolphin-alex:m000109:e:postmortem doc",
+      "dolphin-alex:m000142:e:doc"
+     ],
+     "merged: May 1 'one real block for the doc' - the postmortem was still being written (technical-lessons section May 3, closed May 4)"
+    ],
+    [
+     [
+      "dolphin-alex:m000244:e:backup runbook",
+      "dolphin-alex:m000155:e:shard-keeper runbook"
+     ],
+     "kept apart: 'make sure Wes has the real backup runbook' may be the shard-keeper runbook or the rotation runbook"
+    ],
+    [
+     [
+      "dolphin-alex:m000189:e:runbook stuff",
+      "dolphin-alex:m000146:e:runbook audit"
+     ],
+     "merged: Theo thanking the team 'for the cooperation on the runbook stuff' at an audit-cleanup meeting"
+    ],
+    [
+     [
+      "dolphin-alex:m000183:e:shard-keeper rollback path follow-up ticket",
+      "dolphin-alex:m000199:e:shard-keeper rollback-path fix"
+     ],
+     "merged: closing the fix is what closed the May 22 ticket - one work item"
+    ],
+    [
+     [
+      "dolphin-alex:m000003:e:config-loader",
+      "dolphin-alex:m000051:e:config-loader"
+     ],
+     "merged under R1: all bare 'config-loader' mentions name metrics-router's loader (the Mar 27 pass is work on it, but the name names the component)"
+    ],
+    [
+     [
+      "dolphin-alex:m000003:e:shard-keeper",
+      "dolphin-alex:m000213:e:shard-keeper"
+     ],
+     "R1/R7: every bare 'shard-keeper'/'metrics-router'/'ingest-edge' mention is the service even when the window is about its rollout percentage"
+    ]
+   ]
+  }
+ }
+}
